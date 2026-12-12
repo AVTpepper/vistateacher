@@ -145,10 +145,12 @@ test("teacher context survives generation, editing and standard export", async (
   await page
     .getByRole("button", { name: "Continue to planning details" })
     .click();
-  await expect(page.getByRole("alert")).toContainText("Topic / unit");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Topic / unit" }),
+  ).toBeVisible();
   await expect(page.getByLabel("Student needs (optional)")).toHaveCount(0);
   await page
-    .getByLabel("Topic / unit", { exact: true })
+    .getByLabel("Topic / unit")
     .fill("Stories through local folk songs");
   await page
     .getByRole("button", { name: "Continue to planning details" })

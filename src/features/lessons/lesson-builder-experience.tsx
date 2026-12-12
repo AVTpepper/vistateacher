@@ -1413,7 +1413,10 @@ export function LessonBuilderExperience({
                   <span>
                     Subject
                     {showGenerateErrors && missingFields.includes("Subject") ? (
-                      <span className="text-red-600"> *</span>
+                      <span aria-hidden="true" className="text-red-600">
+                        {" "}
+                        *
+                      </span>
                     ) : null}
                   </span>
                   <Input
@@ -1440,7 +1443,10 @@ export function LessonBuilderExperience({
                     Grade level
                     {showGenerateErrors &&
                     missingFields.includes("Grade level") ? (
-                      <span className="text-red-600"> *</span>
+                      <span aria-hidden="true" className="text-red-600">
+                        {" "}
+                        *
+                      </span>
                     ) : null}
                   </span>
                   <Input
@@ -1468,7 +1474,10 @@ export function LessonBuilderExperience({
                     Topic / unit
                     {showGenerateErrors &&
                     missingFields.includes("Topic / unit") ? (
-                      <span className="text-red-600"> *</span>
+                      <span aria-hidden="true" className="text-red-600">
+                        {" "}
+                        *
+                      </span>
                     ) : null}
                   </span>
                   <input
@@ -1490,7 +1499,10 @@ export function LessonBuilderExperience({
                     Duration
                     {showGenerateErrors &&
                     missingFields.includes("Duration") ? (
-                      <span className="text-red-600"> *</span>
+                      <span aria-hidden="true" className="text-red-600">
+                        {" "}
+                        *
+                      </span>
                     ) : null}
                   </span>
                   <Input
