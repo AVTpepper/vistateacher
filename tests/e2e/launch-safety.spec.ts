@@ -533,6 +533,9 @@ test("a simulated AI budget preflight rejection retains the brief without a job,
   await page.getByLabel("Topic / unit", { exact: true }).fill(brief.topic);
   await page.getByLabel("Duration", { exact: true }).fill(brief.duration);
   await page
+    .getByRole("button", { name: "Continue to planning details" })
+    .click();
+  await page
     .getByLabel("Student needs (optional)", { exact: true })
     .fill(brief.needs);
   await page
@@ -628,6 +631,9 @@ test("a simulated AI budget preflight rejection retains the brief without a job,
   await expect(page.getByLabel("Duration", { exact: true })).toHaveValue(
     brief.duration,
   );
+  await page
+    .getByRole("button", { name: "Continue to planning details" })
+    .click();
   await expect(
     page.getByLabel("Student needs (optional)", { exact: true }),
   ).toHaveValue(brief.needs);

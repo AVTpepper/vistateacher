@@ -667,7 +667,13 @@ export function LessonBuilderExperience({
     });
     lessonResultRef.current?.focus({ preventScroll: true });
   }, [lesson?.id, lesson?.currentVersion, editing]);
-  const [attemptedGenerate, setAttemptedGenerate] = useState(false);
+  const [attemptedPlanning, setAttemptedPlanning] = useState(false);
+  const [planningDetailsVisible, setPlanningDetailsVisible] = useState(false);
+  const planningDetailsHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (planningDetailsVisible) planningDetailsHeading.current?.focus();
+  }, [planningDetailsVisible]);
   const [upgradeReason, setUpgradeReason] =
     useState<UpgradePromptReason | null>(null);
   const [expandedCategories, setExpandedCategories] = useState<
@@ -723,7 +729,7 @@ export function LessonBuilderExperience({
       );
       setLesson(selected);
       setEditing(false);
-      setAttemptedGenerate(false);
+      setAttemptedPlanning(false);
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Lesson unavailable.",
@@ -789,7 +795,7 @@ export function LessonBuilderExperience({
 
   async function generate() {
     if (generationBlocked || working) return;
-    setAttemptedGenerate(true);
+    setAttemptedPlanning(true);
     const missing = missingGenerateFields(source);
     if (missing.length > 0) {
       toast.error(
@@ -809,7 +815,7 @@ export function LessonBuilderExperience({
     ) {
       sourceRecovery.setValue(EMPTY_SOURCE);
       sourceRecovery.clear();
-      setAttemptedGenerate(false);
+      setAttemptedPlanning(false);
       toast.success("Your lessons are saved as private drafts.");
     }
   }
@@ -1074,7 +1080,7 @@ export function LessonBuilderExperience({
   const fieldClass =
     "input-shell bg-background h-11 w-full rounded-xl border px-3 text-base font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm";
   const missingFields = missingGenerateFields(source);
-  const showGenerateErrors = attemptedGenerate && missingFields.length > 0;
+  const showGenerateErrors = attemptedPlanning && missingFields.length > 0;
   const requiredHelper = `Fill out ${formatMissingFields([...REQUIRED_GENERATE_FIELDS])} before generating.`;
   const exhaustedReasons: UpgradePromptReason[] =
     workspace.plan === "free" && workspace.usage.remaining === 0
@@ -1245,7 +1251,8 @@ export function LessonBuilderExperience({
             setLesson(null);
             setLessonCount(1);
             setEditing(false);
-            setAttemptedGenerate(false);
+            setAttemptedPlanning(false);
+            setPlanningDetailsVisible(false);
           }}
           className="bg-primary text-primary-foreground hover:bg-primary/90 flex h-11 items-center gap-2 rounded-lg px-4 text-xs font-bold"
         >
@@ -1355,7 +1362,9 @@ export function LessonBuilderExperience({
         className={`grid items-start gap-5 ${!lesson ? "lg:grid-cols-[minmax(360px,1fr)_minmax(0,1fr)]" : ""}`}
       >
         {!lesson && (
-          <section className="surface-card p-5 lg:sticky lg:top-5">
+          <section
+            className={`surface-card p-5 ${planningDetailsVisible ? "" : "lg:sticky lg:top-5"}`}
+          >
             <fieldset disabled={working} className="min-w-0">
               <h2 className="mb-4 flex items-center gap-2 text-sm font-bold">
                 <WandSparkles className="text-accent-readable size-4" />
@@ -1378,6 +1387,8 @@ export function LessonBuilderExperience({
                   onClick={() => {
                     sourceRecovery.setValue(EMPTY_SOURCE);
                     sourceRecovery.clear();
+                    setAttemptedPlanning(false);
+                    setPlanningDetailsVisible(false);
                   }}
                 >
                   Discard parameter draft
@@ -1397,6 +1408,7 @@ export function LessonBuilderExperience({
                 </p>
               )}
               <div className="space-y-4">
+                <h3 className="text-sm font-bold">1. Lesson basics</h3>
                 <label className="grid gap-1.5 text-sm font-bold">
                   <span>
                     Subject
@@ -1525,151 +1537,184 @@ export function LessonBuilderExperience({
                     )}
                   </select>
                 </label>
-                <PlanningTextarea
-                  label="Learning objectives (optional)"
-                  value={source.objectives}
-                  onChange={(objectives) =>
-                    setSource({ ...source, objectives })
-                  }
-                  placeholder="Example: Students will be able to divide fractions using visual models"
-                  rows={3}
-                />
-                <label className="grid gap-1.5 text-sm font-bold">
-                  Standards (optional)
-                  <input
-                    value={source.standards}
-                    maxLength={1000}
-                    onChange={(event) =>
-                      setSource({ ...source, standards: event.target.value })
-                    }
-                    placeholder="CCSS.MATH.5.NF.B.7"
-                    className={fieldClass}
-                  />
-                </label>
-                <PlanningTextarea
-                  label="Student needs (optional)"
-                  value={source.studentNeeds}
-                  onChange={(studentNeeds) =>
-                    setSource({ ...source, studentNeeds })
-                  }
-                  placeholder="Example: Struggling readers, English language learners, gifted learners"
-                  rows={2}
-                />
-                <details className="rounded-xl border px-3 py-2">
-                  <summary className="text-primary flex min-h-11 cursor-pointer items-center text-sm font-bold">
-                    More teaching context (optional)
-                  </summary>
-                  <div className="space-y-4 pt-3 pb-2">
-                    <p className="text-muted-foreground text-sm leading-6">
-                      Add what matters for your classroom. Describe learning
-                      needs without student names or personal records.
+                {!planningDetailsVisible ? (
+                  <Button
+                    type="button"
+                    className="min-h-11 w-full"
+                    onClick={() => {
+                      setAttemptedPlanning(true);
+                      if (missingFields.length === 0)
+                        setPlanningDetailsVisible(true);
+                    }}
+                  >
+                    Continue to planning details
+                  </Button>
+                ) : (
+                  <div className="space-y-4 border-t pt-4">
+                    <h3
+                      ref={planningDetailsHeading}
+                      tabIndex={-1}
+                      className="scroll-mt-24 text-sm font-bold"
+                    >
+                      2. Planning details (optional)
+                    </h3>
+                    <p className="text-muted-foreground text-xs leading-5">
+                      Add context below or generate now. You can still edit your
+                      lesson basics above.
                     </p>
-                    <label className="grid gap-1.5 text-sm font-bold">
-                      Curriculum / country
-                      <Input
-                        maxLength={500}
-                        value={source.curriculum ?? ""}
-                        onChange={(event) =>
-                          setSource({
-                            ...source,
-                            curriculum: event.target.value,
-                          })
-                        }
-                        placeholder="e.g. Swedish Lgr22, IB, or your local curriculum"
-                      />
-                    </label>
-                    <label className="grid gap-1.5 text-sm font-bold">
-                      Output language
-                      <Input
-                        maxLength={80}
-                        value={source.language ?? "English"}
-                        onChange={(event) =>
-                          setSource({ ...source, language: event.target.value })
-                        }
-                        placeholder="e.g. English, Swedish, or bilingual"
-                      />
-                    </label>
-                    <label className="grid gap-1.5 text-sm font-bold">
-                      Class size
-                      <Input
-                        type="number"
-                        min={1}
-                        max={200}
-                        value={source.classSize ?? ""}
-                        onChange={(event) =>
-                          setSource({
-                            ...source,
-                            classSize: event.target.value
-                              ? Number(event.target.value)
-                              : undefined,
-                          })
-                        }
-                      />
-                    </label>
                     <PlanningTextarea
-                      label="Available materials and technology"
-                      value={source.availableMaterials ?? ""}
-                      onChange={(availableMaterials) =>
-                        setSource({ ...source, availableMaterials })
+                      label="Learning objectives (optional)"
+                      value={source.objectives}
+                      onChange={(objectives) =>
+                        setSource({ ...source, objectives })
                       }
-                      maxLength={1000}
-                      rows={2}
-                      placeholder="e.g. Paper and pencils; no devices or printer"
-                    />
-                    <PlanningTextarea
-                      label="Additional teacher instructions"
-                      value={source.additionalInstructions ?? ""}
-                      onChange={(additionalInstructions) =>
-                        setSource({ ...source, additionalInstructions })
-                      }
+                      placeholder="Example: Students will be able to divide fractions using visual models"
                       rows={3}
-                      placeholder="e.g. Include outdoor learning, use local examples, avoid homework"
                     />
-                  </div>
-                </details>
-                <fieldset>
-                  <legend className="mb-1.5 text-xs font-bold">
-                    Teaching style
-                  </legend>
-                  <div className="grid grid-cols-3 gap-2">
-                    {(["inquiry", "balanced", "direct"] as const).map(
-                      (style) => (
-                        <Button
-                          variant="ghost"
-                          key={style}
-                          type="button"
-                          aria-pressed={source.teachingStyle === style}
-                          onClick={() =>
-                            setSource({ ...source, teachingStyle: style })
+                    <label className="grid gap-1.5 text-sm font-bold">
+                      Standards (optional)
+                      <input
+                        value={source.standards}
+                        maxLength={1000}
+                        onChange={(event) =>
+                          setSource({
+                            ...source,
+                            standards: event.target.value,
+                          })
+                        }
+                        placeholder="CCSS.MATH.5.NF.B.7"
+                        className={fieldClass}
+                      />
+                    </label>
+                    <PlanningTextarea
+                      label="Student needs (optional)"
+                      value={source.studentNeeds}
+                      onChange={(studentNeeds) =>
+                        setSource({ ...source, studentNeeds })
+                      }
+                      placeholder="Example: Struggling readers, English language learners, gifted learners"
+                      rows={2}
+                    />
+                    <details className="rounded-xl border px-3 py-2">
+                      <summary className="text-primary flex min-h-11 cursor-pointer items-center text-sm font-bold">
+                        More teaching context (optional)
+                      </summary>
+                      <div className="space-y-4 pt-3 pb-2">
+                        <p className="text-muted-foreground text-sm leading-6">
+                          Add what matters for your classroom. Describe learning
+                          needs without student names or personal records.
+                        </p>
+                        <label className="grid gap-1.5 text-sm font-bold">
+                          Curriculum / country
+                          <Input
+                            maxLength={500}
+                            value={source.curriculum ?? ""}
+                            onChange={(event) =>
+                              setSource({
+                                ...source,
+                                curriculum: event.target.value,
+                              })
+                            }
+                            placeholder="e.g. Swedish Lgr22, IB PYP, or your local curriculum"
+                          />
+                        </label>
+                        <label className="grid gap-1.5 text-sm font-bold">
+                          Output language
+                          <Input
+                            maxLength={80}
+                            value={source.language ?? "English"}
+                            onChange={(event) =>
+                              setSource({
+                                ...source,
+                                language: event.target.value,
+                              })
+                            }
+                            placeholder="e.g. English, Swedish, or bilingual"
+                          />
+                        </label>
+                        <label className="grid gap-1.5 text-sm font-bold">
+                          Class size
+                          <Input
+                            type="number"
+                            min={1}
+                            max={200}
+                            value={source.classSize ?? ""}
+                            onChange={(event) =>
+                              setSource({
+                                ...source,
+                                classSize: event.target.value
+                                  ? Number(event.target.value)
+                                  : undefined,
+                              })
+                            }
+                          />
+                        </label>
+                        <PlanningTextarea
+                          label="Available materials and technology"
+                          value={source.availableMaterials ?? ""}
+                          onChange={(availableMaterials) =>
+                            setSource({ ...source, availableMaterials })
                           }
-                          className={`h-11 rounded-lg text-xs font-bold capitalize ${source.teachingStyle === style ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
-                        >
-                          {style}
-                        </Button>
-                      ),
-                    )}
+                          maxLength={1000}
+                          rows={2}
+                          placeholder="e.g. Paper and pencils; no devices or printer"
+                        />
+                        <PlanningTextarea
+                          label="Additional teacher instructions"
+                          value={source.additionalInstructions ?? ""}
+                          onChange={(additionalInstructions) =>
+                            setSource({ ...source, additionalInstructions })
+                          }
+                          rows={3}
+                          placeholder="e.g. For IB PYP, include the central idea, key concept, or ATL skill"
+                        />
+                      </div>
+                    </details>
+                    <fieldset>
+                      <legend className="mb-1.5 text-xs font-bold">
+                        Teaching style
+                      </legend>
+                      <div className="grid grid-cols-3 gap-2">
+                        {(["inquiry", "balanced", "direct"] as const).map(
+                          (style) => (
+                            <Button
+                              variant="ghost"
+                              key={style}
+                              type="button"
+                              aria-pressed={source.teachingStyle === style}
+                              onClick={() =>
+                                setSource({ ...source, teachingStyle: style })
+                              }
+                              className={`h-11 rounded-lg text-xs font-bold capitalize ${source.teachingStyle === style ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
+                            >
+                              {style}
+                            </Button>
+                          ),
+                        )}
+                      </div>
+                    </fieldset>
+                    <Button
+                      variant="ghost"
+                      type="button"
+                      onClick={() => void generate()}
+                      disabled={
+                        working ||
+                        generationBlocked ||
+                        workspace.usage.remaining < lessonCount ||
+                        source.topic.trim().length < 3
+                      }
+                      className="bg-accent text-accent-foreground hover:bg-accent/90 flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-bold disabled:opacity-50"
+                    >
+                      {working ? (
+                        <LoaderCircle className="size-4 animate-spin" />
+                      ) : (
+                        <Sparkles className="size-4" />
+                      )}
+                      Generate{" "}
+                      {lessonCount > 1 ? `${lessonCount} lessons` : "lesson"}
+                    </Button>
                   </div>
-                </fieldset>
-                <Button
-                  variant="ghost"
-                  type="button"
-                  onClick={() => void generate()}
-                  disabled={
-                    working ||
-                    generationBlocked ||
-                    workspace.usage.remaining < lessonCount ||
-                    source.topic.trim().length < 3
-                  }
-                  className="bg-accent text-accent-foreground hover:bg-accent/90 flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-bold disabled:opacity-50"
-                >
-                  {working ? (
-                    <LoaderCircle className="size-4 animate-spin" />
-                  ) : (
-                    <Sparkles className="size-4" />
-                  )}
-                  Generate{" "}
-                  {lessonCount > 1 ? `${lessonCount} lessons` : "lesson"}
-                </Button>
+                )}
               </div>
             </fieldset>
           </section>
@@ -1685,7 +1730,10 @@ export function LessonBuilderExperience({
             <p role="status" className="bg-muted mb-4 rounded-xl p-4 text-sm">
               This lesson's shared copy is hidden by moderators. You can keep
               editing and exporting your private lesson. Editing will not remove
-              this restriction. <Link href="/support" className="font-semibold underline">Contact support</Link>
+              this restriction.{" "}
+              <Link href="/support" className="font-semibold underline">
+                Contact support
+              </Link>
             </p>
           )}
           {working && !lesson && (
