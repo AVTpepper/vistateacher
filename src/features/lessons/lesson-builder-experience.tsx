@@ -816,6 +816,7 @@ export function LessonBuilderExperience({
       sourceRecovery.setValue(EMPTY_SOURCE);
       sourceRecovery.clear();
       setAttemptedPlanning(false);
+      setPlanningDetailsVisible(false);
       toast.success("Your lessons are saved as private drafts.");
     }
   }
