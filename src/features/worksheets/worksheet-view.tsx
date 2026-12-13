@@ -454,7 +454,7 @@ export function WorksheetView({
                 tabIndex={mode === tab ? 0 : -1}
                 aria-controls={`${tabsId}-panel`}
                 variant={mode === tab ? "default" : "ghost"}
-                className="min-w-0 flex-1"
+                className="min-w-0 flex-1 transition-none"
                 onClick={() => setMode(tab)}
               >
                 {tab === "student" ? "Student worksheet" : "Answer key"}

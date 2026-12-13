@@ -432,9 +432,9 @@ test("a canonical lesson report survives retry and moderation stays hidden after
     const editor = page.getByRole("form", { name: "Lesson editor" });
     const revisedTitle = `Revised habitat evidence ${token}`;
     await editor.getByLabel("Title", { exact: true }).fill(revisedTitle);
-    await editor
-      .getByLabel("Lesson status", { exact: true })
-      .selectOption("published");
+    const status = editor.getByLabel("Lesson status", { exact: true });
+    await expect(status).toHaveValue("published");
+    await expect(status.locator('option[value="published"]')).toBeDisabled();
     await editor
       .getByRole("button", { name: "Save version", exact: true })
       .click();
