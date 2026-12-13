@@ -671,9 +671,17 @@ test("legacy private settings recover through real sign-in and preserve opt-outs
       peer.page.getByRole("heading", { name: owner.displayName, exact: true }),
     ).toBeVisible();
     await expect(
-      peer.page.getByText("Classroom ideas and a public educator biography.", {
-        exact: true,
-      }),
+      peer.page
+        .locator("section")
+        .filter({
+          has: peer.page.getByRole("heading", {
+            name: "About Launch",
+            exact: true,
+          }),
+        })
+        .getByText("Classroom ideas and a public educator biography.", {
+          exact: true,
+        }),
     ).toBeVisible();
     await expect(
       peer.page.getByRole("button", { name: "Message", exact: true }),

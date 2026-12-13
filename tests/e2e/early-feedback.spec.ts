@@ -1,4 +1,80 @@
 import { expect, test, type Page } from "@playwright/test";
+import { getApps, initializeApp } from "firebase-admin/app";
+import { getFirestore } from "firebase-admin/firestore";
+import { getStorage } from "firebase-admin/storage";
+
+async function normalizeClientUploadForEmulator(
+  page: Page,
+  kind: "resource" | "post",
+) {
+  const localHost = /^(127\.0\.0\.1|localhost):\d+$/;
+  if (
+    process.env.GCLOUD_PROJECT !== "demo-vista-teacher" ||
+    !localHost.test(process.env.FIRESTORE_EMULATOR_HOST ?? "") ||
+    !localHost.test(process.env.FIREBASE_STORAGE_EMULATOR_HOST ?? "")
+  ) {
+    throw new Error(
+      "Storage fixtures require the local demo Firebase emulators.",
+    );
+  }
+  const name = "early-feedback-storage-e2e";
+  const app =
+    getApps().find((item) => item.name === name) ??
+    initializeApp(
+      {
+        projectId: "demo-vista-teacher",
+        storageBucket: "demo-vista-teacher.appspot.com",
+      },
+      name,
+    );
+  const db = getFirestore(app);
+  const bucket = getStorage(app).bucket();
+  await page.route(
+    kind === "resource"
+      ? "**/api/resources/upload"
+      : "**/api/feed/attachments/*/finalize",
+    async (route) => {
+      const request = route.request();
+      if (request.method() !== (kind === "resource" ? "PATCH" : "POST")) {
+        return route.continue();
+      }
+      const resource = kind === "resource";
+      const id: unknown = resource
+        ? request.postDataJSON().resourceId
+        : new URL(request.url()).pathname.split("/").at(-2);
+      if (typeof id !== "string" || !/^[a-zA-Z0-9_-]+$/.test(id)) {
+        throw new Error("Invalid demo upload reservation ID");
+      }
+      const entry = (
+        await db
+          .doc(`${resource ? "resources" : "postAttachments"}/${id}`)
+          .get()
+      ).data();
+      const path = resource ? entry?.filePath : entry?.path;
+      const expectedType = resource ? entry?.fileType : entry?.contentType;
+      const expectedSize = resource ? entry?.fileSize : entry?.size;
+      if (typeof path !== "string" || typeof expectedType !== "string") {
+        throw new Error("Missing demo upload reservation");
+      }
+      const file = bucket.file(path);
+      const [[bytes], [metadata]] = await Promise.all([
+        file.download(),
+        file.getMetadata(),
+      ]);
+      expect(bytes.byteLength).toBe(expectedSize);
+      expect(metadata.contentType).toBe(expectedType);
+
+      // The pinned Storage emulator keeps its client-minted download tokens in
+      // separate internal metadata, so its GCS patch does not behave like GCS
+      // production. The real browser must first write bytes through the Firebase
+      // client and rules. Normalize only that synthetic emulator object, using
+      // the same bytes/type; always forward the real authenticated finalize call.
+      // Token-removal failure handling itself is covered in private-files.test.ts.
+      await file.save(bytes, { contentType: expectedType, resumable: false });
+      await route.continue();
+    },
+  );
+}
 
 async function signIn(page: Page, email = "community@vista.local") {
   await page.goto("/sign-in");
@@ -75,6 +151,7 @@ test("common and phone image resource uploads complete and the mobile dialog sta
 }, testInfo) => {
   test.skip(testInfo.project.name !== "chromium");
   await signIn(page);
+  await normalizeClientUploadForEmulator(page, "resource");
   for (const file of [
     {
       name: "classroom.jpg",
@@ -124,6 +201,7 @@ test("post images fit without cropping and image, file, and web link attachments
   test.setTimeout(90_000);
   const postContent = `Post attachment regression check ${testInfo.retry}`;
   await signIn(page);
+  await normalizeClientUploadForEmulator(page, "post");
   await page.goto("/app");
 
   await page.getByRole("button", { name: /What's on your mind/ }).click();
@@ -279,7 +357,7 @@ test("profile stats reveal real content and connection-aware actions", async ({
   await expect(disabledMessage).toBeDisabled();
   await expect(disabledMessage).toHaveAttribute(
     "title",
-    "Connect with Sam Admin to send a message.",
+    "Messaging is unavailable. This teacher may accept messages from connections only.",
   );
 
   await page.goto("/profile/plus-educator");

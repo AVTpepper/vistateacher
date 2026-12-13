@@ -171,8 +171,8 @@ function PlanningTextarea({
 }) {
   const id = useId();
   return (
-    <label htmlFor={id} className="grid gap-1.5 text-sm font-bold">
-      <span>{label}</span>
+    <div className="grid gap-1.5 text-sm font-bold">
+      <label htmlFor={id}>{label}</label>
       <Textarea
         id={id}
         value={value}
@@ -182,7 +182,7 @@ function PlanningTextarea({
         placeholder={placeholder}
         className="font-normal"
       />
-    </label>
+    </div>
   );
 }
 
