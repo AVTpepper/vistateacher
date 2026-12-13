@@ -354,13 +354,11 @@ describe("post metadata canonical parent policy", () => {
         await seedResource(regularId);
         await seedAnnouncement();
       } else {
-        await adminDb()
-          .doc("forumThreads/habitat-thread")
-          .set({
-            authorId: owner,
-            title: "Habitat discussion",
-            moderationStatus: "approved",
-          });
+        await adminDb().doc("forumThreads/habitat-thread").set({
+          authorId: owner,
+          title: "Habitat discussion",
+          moderationStatus: "approved",
+        });
         await seedAnnouncement("forum-thread", "habitat-thread");
       }
       expect(await postTitle()).toEqual({

@@ -16,7 +16,7 @@ import {
   setDoc,
   updateDoc,
 } from "firebase/firestore";
-import { getBytes, ref, uploadBytes } from "firebase/storage";
+import { getBytes, ref, updateMetadata, uploadBytes } from "firebase/storage";
 import {
   afterAll,
   afterEach,
@@ -27,6 +27,11 @@ import {
   vi,
 } from "vitest";
 import { adminDb } from "@/lib/firebase/admin";
+import { deliverPostAttachment } from "@/lib/feed/attachment-delivery";
+import {
+  finalizePostAttachment,
+  reservePostAttachment,
+} from "@/lib/feed/attachment-server";
 import {
   createWorksheet,
   getWorksheet,
@@ -134,6 +139,21 @@ import {
 const projectId = "demo-vista-teacher";
 const storageBucketUrl = `gs://${projectId}.appspot.com`;
 let testEnv: RulesTestEnvironment;
+
+async function saveTokenFreeEmulatorFixture(
+  path: string,
+  bytes: Uint8Array,
+  contentType: string,
+) {
+  // The client upload is checked first with rules enabled. The pinned Storage
+  // emulator stores client-minted download tokens separately and re-emits them
+  // after Admin's metadata patch. Use a token-free object for the positive
+  // finalization fixture; exercise token removal separately with a unit test.
+  await adminStorage()
+    .bucket()
+    .file(path)
+    .save(Buffer.from(bytes), { contentType, resumable: false });
+}
 
 beforeAll(async () => {
   testEnv = await initializeTestEnvironment({
@@ -2410,6 +2430,11 @@ describe("Firestore rules", () => {
       bytes,
       { contentType: "application/pdf" },
     );
+    await saveTokenFreeEmulatorFixture(
+      reservation.uploadPath,
+      bytes,
+      "application/pdf",
+    );
     await finalizeResourceUpload(
       "post-resource-author",
       reservation.resourceId,
@@ -2467,6 +2492,11 @@ describe("Firestore rules", () => {
         ),
         bytes,
         { contentType: fileType },
+      );
+      await saveTokenFreeEmulatorFixture(
+        reservation.uploadPath,
+        bytes,
+        fileType,
       );
       await finalizeResourceUpload("image-author", reservation.resourceId);
       await testEnv.withSecurityRulesDisabled(async (context) => {
@@ -3151,7 +3181,7 @@ describe("Storage rules", () => {
     );
   });
 
-  it("limits post media and document writes to active owners and reads to signed-in users", async () => {
+  it("allows reserved post uploads by the owner but denies direct SDK reads and updates", async () => {
     await seedActiveUser("owner");
     await seedActiveUser("other");
     const ownerStorage = testEnv
@@ -3160,59 +3190,62 @@ describe("Storage rules", () => {
     const otherStorage = testEnv
       .authenticatedContext("other")
       .storage(storageBucketUrl);
-    const postPath = "posts/owner/post-one/classroom.webp";
+    const anonymousStorage = testEnv
+      .unauthenticatedContext()
+      .storage(storageBucketUrl);
+    const bytes = new Uint8Array([1]);
 
-    await assertSucceeds(
-      uploadBytes(ref(ownerStorage, postPath), new Uint8Array([1]), {
-        contentType: "image/webp",
-      }),
-    );
-    await assertSucceeds(getBytes(ref(otherStorage, postPath)));
-    await seedActiveUser("other", "deleted");
-    await assertFails(getBytes(ref(otherStorage, postPath)));
-    await seedActiveUser("other");
-    const documentPath = "posts/owner/post-one/lesson-plan.pdf";
-    await assertSucceeds(
-      uploadBytes(ref(ownerStorage, documentPath), new Uint8Array([1]), {
-        contentType: "application/pdf",
-      }),
-    );
-    await assertSucceeds(getBytes(ref(otherStorage, documentPath)));
-    for (const [fileName, contentType] of [
-      ["lesson.ppt", "application/vnd.ms-powerpoint"],
+    for (const [kind, name, contentType] of [
+      ["image", "classroom.webp", "image/webp"],
+      ["file", "lesson-plan.pdf", "application/pdf"],
+      ["file", "lesson.ppt", "application/vnd.ms-powerpoint"],
       [
+        "file",
         "lesson.pptx",
         "application/vnd.openxmlformats-officedocument.presentationml.presentation",
       ],
     ] as const) {
-      const powerPointPath = `posts/owner/post-one/${fileName}`;
-      await assertSucceeds(
-        uploadBytes(ref(ownerStorage, powerPointPath), new Uint8Array([1]), {
-          contentType,
-        }),
+      const reservation = await reservePostAttachment("owner", {
+        kind,
+        name,
+        contentType,
+        size: bytes.length,
+      });
+      const ownerObject = ref(ownerStorage, reservation.uploadPath);
+      const otherObject = ref(otherStorage, reservation.uploadPath);
+
+      await assertFails(uploadBytes(otherObject, bytes, { contentType }));
+      await assertFails(
+        uploadBytes(ownerObject, bytes, { contentType: "application/zip" }),
       );
-      await assertSucceeds(getBytes(ref(otherStorage, powerPointPath)));
+      await assertSucceeds(uploadBytes(ownerObject, bytes, { contentType }));
+      await assertFails(
+        updateMetadata(ownerObject, { cacheControl: "public" }),
+      );
+      await assertFails(getBytes(ownerObject));
+      await assertFails(getBytes(otherObject));
+      await assertFails(
+        getBytes(ref(anonymousStorage, reservation.uploadPath)),
+      );
+      await saveTokenFreeEmulatorFixture(
+        reservation.uploadPath,
+        bytes,
+        contentType,
+      );
+      await finalizePostAttachment("owner", reservation.attachmentId);
+      await assertFails(uploadBytes(ownerObject, bytes, { contentType }));
+      await expect(
+        deliverPostAttachment("owner", reservation.attachmentId),
+      ).resolves.toMatchObject({ bytes: Buffer.from(bytes), contentType });
+      await expect(
+        deliverPostAttachment("other", reservation.attachmentId),
+      ).rejects.toMatchObject({ code: "attachment-unavailable" });
     }
     await assertFails(
       uploadBytes(
-        ref(ownerStorage, "posts/owner/post-one/archive.zip"),
-        new Uint8Array([1]),
-        { contentType: "application/zip" },
-      ),
-    );
-    await assertFails(
-      uploadBytes(
-        ref(otherStorage, "posts/owner/post-two/classroom.webp"),
-        new Uint8Array([1]),
+        ref(ownerStorage, "posts/owner/unreserved/attachment.webp"),
+        bytes,
         { contentType: "image/webp" },
-      ),
-    );
-    await assertFails(
-      getBytes(
-        ref(
-          testEnv.unauthenticatedContext().storage(storageBucketUrl),
-          postPath,
-        ),
       ),
     );
   });

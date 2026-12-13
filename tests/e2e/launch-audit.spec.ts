@@ -164,6 +164,12 @@ test("teacher context survives generation, editing and standard export", async (
   await expect(
     page.getByRole("button", { name: "Edit", exact: true }),
   ).toBeInViewport();
+  // Check real toast colors after its entrance animation, not mid-fade.
+  await expect(
+    page.locator("[data-sonner-toast]").filter({
+      hasText: "Your lessons are saved as private drafts.",
+    }),
+  ).toHaveCSS("opacity", "1");
   const accessibility = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
     .analyze();

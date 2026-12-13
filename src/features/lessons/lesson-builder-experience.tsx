@@ -171,8 +171,8 @@ function PlanningTextarea({
 }) {
   const id = useId();
   return (
-    <label htmlFor={id} className="grid gap-1.5 text-sm font-bold">
-      <span>{label}</span>
+    <div className="grid gap-1.5 text-sm font-bold">
+      <label htmlFor={id}>{label}</label>
       <Textarea
         id={id}
         value={value}
@@ -182,7 +182,7 @@ function PlanningTextarea({
         placeholder={placeholder}
         className="font-normal"
       />
-    </label>
+    </div>
   );
 }
 
@@ -1683,9 +1683,12 @@ export function LessonBuilderExperience({
         >
           {lesson?.moderationStatus === "rejected" && (
             <p role="status" className="bg-muted mb-4 rounded-xl p-4 text-sm">
-              This lesson's shared copy is hidden by moderators. You can keep
-              editing and exporting your private lesson. Editing will not remove
-              this restriction. <Link href="/support" className="font-semibold underline">Contact support</Link>
+              This lesson&apos;s shared copy is hidden by moderators. You can
+              keep editing and exporting your private lesson. Editing will not
+              remove this restriction.{" "}
+              <Link href="/support" className="font-semibold underline">
+                Contact support
+              </Link>
             </p>
           )}
           {working && !lesson && (

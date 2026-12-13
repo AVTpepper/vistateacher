@@ -2,7 +2,7 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { Flag } from "lucide-react";
-import { useRef, useState, type ReactElement } from "react";
+import { useId, useRef, useState, type ReactElement } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FormDialogContent } from "@/components/ui/form-dialog";
@@ -29,6 +29,8 @@ export function ReportContentDialog({
   onOpenChange?: (open: boolean) => void;
   onCloseAutoFocus?: (event: Event) => void;
 }) {
+  const reasonId = useId();
+  const detailsId = useId();
   const [localOpen, setLocalOpen] = useState(false);
   const open = controlledOpen ?? localOpen;
   const [reason, setReason] = useState<ReportDetails["reason"]>("spam");
@@ -117,9 +119,10 @@ export function ReportContentDialog({
           </div>
         }
       >
-        <label className="grid gap-1.5 text-sm font-bold">
-          Reason
+        <div className="grid gap-1.5 text-sm font-bold">
+          <label htmlFor={reasonId}>Reason</label>
           <select
+            id={reasonId}
             value={reason}
             disabled={pending}
             onChange={(event) =>
@@ -133,10 +136,11 @@ export function ReportContentDialog({
               </option>
             ))}
           </select>
-        </label>
-        <label className="mt-4 grid gap-1.5 text-sm font-bold">
-          Details (optional)
+        </div>
+        <div className="mt-4 grid gap-1.5 text-sm font-bold">
+          <label htmlFor={detailsId}>Details (optional)</label>
           <textarea
+            id={detailsId}
             value={details}
             disabled={pending}
             onChange={(event) => setDetails(event.target.value)}
@@ -144,7 +148,7 @@ export function ReportContentDialog({
             rows={4}
             className="bg-background rounded-lg border px-3 py-2 font-normal"
           />
-        </label>
+        </div>
         {error && (
           <p role="alert" className="text-destructive mt-3 text-sm">
             {error}
