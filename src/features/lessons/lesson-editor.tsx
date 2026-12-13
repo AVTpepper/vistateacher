@@ -266,7 +266,9 @@ export function LessonEditor({
                 }
               >
                 <option value="draft">Draft</option>
-                <option value="published" disabled={!canPublish}>Published</option>
+                <option value="published" disabled={!canPublish}>
+                  Published
+                </option>
               </Select>
             </FormField>
           </div>

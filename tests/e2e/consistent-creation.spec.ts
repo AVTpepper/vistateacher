@@ -472,6 +472,9 @@ test("Plus shares its final generation between creation and refinement", async (
   await expect(page.getByLabel("Topic / unit")).toHaveValue(
     "Classroom ecosystems",
   );
+  await page
+    .getByRole("button", { name: "Continue to planning details" })
+    .click();
   let failNextGeneration = true;
   let requestId = "";
   await page.route("**/api/ai-lessons", async (route) => {

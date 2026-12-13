@@ -140,9 +140,31 @@ test("teacher context survives generation, editing and standard export", async (
     .getByLabel("Topic / unit", { exact: true })
     .fill("Stories through local folk songs");
   await page.getByLabel("Duration", { exact: true }).fill("40");
+  await expect(page.getByLabel("Student needs (optional)")).toHaveCount(0);
+  await page.getByLabel("Topic / unit", { exact: true }).fill("");
+  await page
+    .getByRole("button", { name: "Continue to planning details" })
+    .click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Topic / unit" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Student needs (optional)")).toHaveCount(0);
+  await page
+    .getByLabel("Topic / unit")
+    .fill("Stories through local folk songs");
+  await page
+    .getByRole("button", { name: "Continue to planning details" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "2. Planning details (optional)" }),
+  ).toBeFocused();
   await page
     .getByText("More teaching context (optional)", { exact: true })
     .click();
+  await expect(page.getByLabel("Topic / unit", { exact: true })).toBeVisible();
+  await page
+    .getByLabel("Topic / unit", { exact: true })
+    .fill("Stories through local folk songs and recordings");
   await page.getByLabel("Curriculum / country").fill("Sweden, Lgr22");
   await page.getByLabel("Output language").fill("Swedish");
   await page.getByLabel("Class size", { exact: true }).fill("24");
@@ -164,6 +186,11 @@ test("teacher context survives generation, editing and standard export", async (
   await expect(
     page.getByRole("button", { name: "Edit", exact: true }),
   ).toBeInViewport();
+  // Check real toast colors after its entrance animation, not mid-fade.
+  const savedToast = page
+    .locator("[data-sonner-toast]")
+    .filter({ hasText: "Your lessons are saved as private drafts." });
+  await expect(savedToast).toHaveCSS("opacity", "1");
   const accessibility = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
     .analyze();
@@ -175,6 +202,7 @@ test("teacher context survives generation, editing and standard export", async (
   expect(lessons.docs).toHaveLength(1);
   expect(lessons.docs[0].data().source).toMatchObject({
     subject: "Music and local history",
+    topic: "Stories through local folk songs and recordings",
     language: "Swedish",
     classSize: 24,
     curriculum: "Sweden, Lgr22",
@@ -244,6 +272,22 @@ test("teacher context survives generation, editing and standard export", async (
     if (format === "pdf")
       expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
   }
+
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page
+    .getByRole("menuitem", { name: "Delete lesson", exact: true })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Delete lesson?" })
+    .getByRole("button", { name: "Delete", exact: true })
+    .click();
+  await expect(page.getByLabel("Topic / unit", { exact: true })).toHaveValue(
+    "",
+  );
+  await expect(
+    page.getByRole("button", { name: "Continue to planning details" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Student needs (optional)")).toHaveCount(0);
 });
 
 test("mark all read includes notifications beyond the first hundred", async ({

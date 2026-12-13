@@ -161,6 +161,9 @@ test("recovers one charged lesson after a lost response and a reload", async ({
   await signIn(page, owner.email);
   await page.goto("/ai-lessons");
   await page.getByLabel("Topic / unit").fill(source.topic);
+  await page
+    .getByRole("button", { name: "Continue to planning details" })
+    .click();
   let requestId = "";
   await page.route(
     "**/api/ai-lessons",
@@ -355,6 +358,9 @@ test("recovers a partial batch and continues only the remaining lessons", async 
   await signIn(page, owner.email);
   await page.goto("/ai-lessons");
   await page.getByLabel("Topic / unit").fill("Evidence from local ecosystems");
+  await page
+    .getByRole("button", { name: "Continue to planning details" })
+    .click();
   await page.getByLabel("Lessons to generate").selectOption("3");
   let requestId = "";
   let interruptNextGeneration = true;
@@ -455,6 +461,9 @@ test("keeps each tab's recovery when another tab finishes a request", async ({
   await signIn(page, owner.email);
   await page.goto("/ai-lessons?lesson=new");
   await page.getByLabel("Topic / unit").fill("Habitats in the first tab");
+  await page
+    .getByRole("button", { name: "Continue to planning details" })
+    .click();
   let releaseFirst!: () => void;
   const released = new Promise<void>((resolve) => {
     releaseFirst = resolve;
@@ -486,6 +495,9 @@ test("keeps each tab's recovery when another tab finishes a request", async ({
       .getByLabel("Topic / unit")
       .fill("Ecosystems in the second tab");
     await second.getByLabel("Lessons to generate").selectOption("2");
+    await second
+      .getByRole("button", { name: "Continue to planning details" })
+      .click();
     await second.route(
       "**/api/ai-lessons",
       async (route) => {
@@ -569,6 +581,9 @@ test("an old tab cannot generate or spend allowance for a newly signed-in accoun
     data: { idToken },
   });
   expect(session.status()).toBe(200);
+  await page
+    .getByRole("button", { name: "Continue to planning details" })
+    .click();
   const rejected = page.waitForResponse(
     (response) =>
       response.url().endsWith("/api/ai-lessons") &&

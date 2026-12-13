@@ -1,10 +1,13 @@
 import "server-only";
-import type { File } from "@google-cloud/storage";
+import type { adminStorage } from "@/lib/firebase/admin";
+
+type StorageBucket = ReturnType<ReturnType<typeof adminStorage>["bucket"]>;
+type StorageFile = ReturnType<StorageBucket["file"]>;
 
 /** Firebase bearer URLs bypass SDK rules. Remove their tokens before publication.
  * Callers must stop client updates with create-only upload reservations first.
  */
-export async function removeStorageDownloadTokens(file: File) {
+export async function removeStorageDownloadTokens(file: StorageFile) {
   const [before] = await file.getMetadata();
   await file.setMetadata(
     {
