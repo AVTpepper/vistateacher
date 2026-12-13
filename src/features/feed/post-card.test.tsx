@@ -168,9 +168,7 @@ describe("post report keyboard focus", () => {
       await user.keyboard("{Enter}");
       await screen.findByRole("dialog", { name: "Report post" });
       if (closingAction === "Cancel")
-        await user.click(
-          screen.getByRole("button", { name: "Cancel" }),
-        );
+        await user.click(screen.getByRole("button", { name: "Cancel" }));
       else await user.keyboard("{Escape}");
       await waitFor(() =>
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),

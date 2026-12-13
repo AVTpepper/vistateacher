@@ -108,10 +108,12 @@ test("keeps message avatars fixed and focuses the rounded composer", async ({
       return [rect.width, rect.height];
     }),
   );
-  expect(sizes).toEqual([
-    [40, 40],
-    [32, 32],
-  ]);
+  // Chromium can express exact CSS geometry with floating-point residue.
+  for (const [index, [width, height]] of sizes.entries()) {
+    const expected = index === 0 ? 40 : 32;
+    expect(width).toBeCloseTo(expected, 3);
+    expect(height).toBeCloseTo(expected, 3);
+  }
   await expect
     .poll(() =>
       activeConversation
