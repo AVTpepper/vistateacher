@@ -6,8 +6,10 @@ import { WorksheetView } from "@/features/worksheets/worksheet-view";
 export const metadata: Metadata = { title: "Worksheet" };
 export default async function WorksheetPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ worksheetId: string }>;
+  searchParams: Promise<{ view?: string; from?: string }>;
 }) {
   const account = await requireCurrentAccount();
   let worksheet;
@@ -18,9 +20,17 @@ export default async function WorksheetPage({
       notFound();
     throw error;
   }
+  const { view, from } = await searchParams;
+  const initialMode = view === "answer-key" ? "key" : "student";
   return (
     <div className="page-container">
-      <WorksheetView uid={account.uid} initial={worksheet} />
+      <WorksheetView
+        key={`${worksheet.id}:${initialMode}`}
+        uid={account.uid}
+        initial={worksheet}
+        initialMode={initialMode}
+        backToPack={from === "pack"}
+      />
     </div>
   );
 }

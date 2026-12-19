@@ -32,14 +32,18 @@ const menuItem =
 export function WorksheetView({
   uid,
   initial,
+  initialMode = "student",
+  backToPack = false,
 }: {
   uid: string;
   initial: WorksheetDetail;
+  initialMode?: "student" | "key";
+  backToPack?: boolean;
 }) {
   const router = useRouter();
   const [worksheet, setWorksheet] = useState(initial);
   const [editing, setEditing] = useState(false);
-  const [mode, setMode] = useState<"student" | "key">("student");
+  const [mode, setMode] = useState<"student" | "key">(initialMode);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState(
@@ -240,9 +244,16 @@ export function WorksheetView({
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <Button asChild variant="ghost" className="-ml-3">
-        <Link href="/worksheets">
-          <ArrowLeft />
-          Worksheets
+        <Link
+          href={
+            backToPack && worksheet.reference
+              ? `/ai-lessons/${encodeURIComponent(worksheet.reference.lessonId)}/pack`
+              : "/worksheets"
+          }
+          prefetch={false}
+        >
+          <ArrowLeft aria-hidden="true" />
+          {backToPack && worksheet.reference ? "Teaching Pack" : "Worksheets"}
         </Link>
       </Button>
       <div className="surface-card overflow-hidden">
@@ -454,7 +465,7 @@ export function WorksheetView({
                 tabIndex={mode === tab ? 0 : -1}
                 aria-controls={`${tabsId}-panel`}
                 variant={mode === tab ? "default" : "ghost"}
-                className="min-w-0 flex-1"
+                className="min-w-0 flex-1 transition-none!"
                 onClick={() => setMode(tab)}
               >
                 {tab === "student" ? "Student worksheet" : "Answer key"}

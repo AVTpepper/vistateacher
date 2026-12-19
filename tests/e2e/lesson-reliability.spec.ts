@@ -162,20 +162,25 @@ test("recovers one charged lesson after a lost response and a reload", async ({
   await page.goto("/ai-lessons");
   await page.getByLabel("Topic / unit").fill(source.topic);
   let requestId = "";
-  await page.route(
-    "**/api/ai-lessons",
-    async (route) => {
-      if (route.request().method() !== "POST") return route.continue();
-      requestId = route.request().postDataJSON().requestId;
-      const completed = await route.fetch();
-      expect(completed.status()).toBe(201);
-      await route.abort("failed");
-    },
-    { times: 1 },
+  await page.route("**/api/ai-lessons", async (route) => {
+    if (route.request().method() !== "POST" || requestId)
+      return route.continue();
+    requestId = route.request().postDataJSON().requestId;
+    const completed = await route.fetch();
+    expect(completed.status()).toBe(201);
+    await route.abort("failed");
+  });
+  const reconciled = page.waitForResponse(
+    (response) =>
+      requestId !== "" &&
+      response.request().method() === "GET" &&
+      new URL(response.url()).pathname ===
+        `/api/ai-lessons/requests/${requestId}`,
   );
   await page
     .getByRole("button", { name: "Generate lesson", exact: true })
     .click();
+  expect((await reconciled).status()).toBe(200);
   await expect(
     page.getByRole("heading", {
       name: `${source.topic}: A balanced lesson`,

@@ -10,10 +10,10 @@ export const metadata: Metadata = { title: "Create worksheet" };
 export default async function NewWorksheetPage({
   searchParams,
 }: {
-  searchParams: Promise<{ lesson?: string }>;
+  searchParams: Promise<{ lesson?: string; from?: string }>;
 }) {
   const account = await requireCurrentAccount();
-  const lessonId = (await searchParams).lesson;
+  const { lesson: lessonId, from } = await searchParams;
   if (lessonId && !/^[\w-]{1,128}$/.test(lessonId)) notFound();
   let lesson;
   if (lessonId) {
@@ -39,6 +39,7 @@ export default async function NewWorksheetPage({
         usage={workspace.usage}
         initialSource={initialSource}
         referenceTitle={lesson?.title}
+        backToPack={Boolean(lesson && from === "pack")}
         sampleMode={process.env.AI_PROVIDER === "MOCK"}
       />
     </div>

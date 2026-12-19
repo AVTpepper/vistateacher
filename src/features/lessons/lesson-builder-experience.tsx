@@ -354,6 +354,12 @@ function LessonDisplay({
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
+            <Button asChild variant="inverse">
+              <Link href={`/ai-lessons/${lesson.id}/pack`} prefetch={false}>
+                <BookOpen className="size-3" aria-hidden="true" />
+                Teaching Pack
+              </Link>
+            </Button>
             <Button
               variant="inverse"
               type="button"
@@ -1683,9 +1689,12 @@ export function LessonBuilderExperience({
         >
           {lesson?.moderationStatus === "rejected" && (
             <p role="status" className="bg-muted mb-4 rounded-xl p-4 text-sm">
-              This lesson's shared copy is hidden by moderators. You can keep
-              editing and exporting your private lesson. Editing will not remove
-              this restriction. <Link href="/support" className="font-semibold underline">Contact support</Link>
+              This lesson&apos;s shared copy is hidden by moderators. You can
+              keep editing and exporting your private lesson. Editing will not
+              remove this restriction.{" "}
+              <Link href="/support" className="font-semibold underline">
+                Contact support
+              </Link>
             </p>
           )}
           {working && !lesson && (

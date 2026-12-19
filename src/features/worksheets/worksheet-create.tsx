@@ -30,12 +30,14 @@ export function WorksheetCreate({
   uid,
   initialSource,
   referenceTitle,
+  backToPack = false,
   usage,
   sampleMode,
 }: {
   uid: string;
   initialSource?: WorksheetSourceInput;
   referenceTitle?: string;
+  backToPack?: boolean;
   usage: WorksheetWorkspace["usage"];
   sampleMode: boolean;
 }) {
@@ -116,7 +118,9 @@ export function WorksheetCreate({
       }
       const worksheet = body as WorksheetDetail;
       recovery.clear();
-      router.push(`/worksheets/${worksheet.id}`);
+      router.push(
+        `/worksheets/${worksheet.id}${backToPack ? "?from=pack" : ""}`,
+      );
       router.refresh();
     } catch (error) {
       setError(
@@ -152,9 +156,18 @@ export function WorksheetCreate({
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <Button asChild variant="ghost" className="-ml-3">
-        <Link href="/worksheets">
-          <ArrowLeft />
-          Worksheets
+        <Link
+          href={
+            backToPack && initialSource?.sourceLessonId
+              ? `/ai-lessons/${encodeURIComponent(initialSource.sourceLessonId)}/pack`
+              : "/worksheets"
+          }
+          prefetch={false}
+        >
+          <ArrowLeft aria-hidden="true" />
+          {backToPack && initialSource?.sourceLessonId
+            ? "Teaching Pack"
+            : "Worksheets"}
         </Link>
       </Button>
       <div>

@@ -1,5 +1,8 @@
 import "server-only";
-import type { File } from "@google-cloud/storage";
+import type { getStorage } from "firebase-admin/storage";
+
+type Bucket = ReturnType<ReturnType<typeof getStorage>["bucket"]>;
+type File = ReturnType<Bucket["file"]>;
 
 /** Firebase bearer URLs bypass SDK rules. Remove their tokens before publication.
  * Callers must stop client updates with create-only upload reservations first.
