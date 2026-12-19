@@ -412,8 +412,21 @@ test("owner resumes a teaching pack with versioned worksheets and a separate key
   });
   expect(createdLesson.status).toBe(201);
   const lesson = createdLesson.body;
+  // Create a second, more recently saved lesson so the query must select the
+  // requested plan rather than accidentally relying on the library default.
+  const newerLesson = await api(
+    page,
+    `/api/ai-lessons/${lesson.id}/duplicate`,
+    "POST",
+  );
+  expect(newerLesson.status).toBe(201);
+  expect(newerLesson.body.id).not.toBe(lesson.id);
+
   const packPath = `/ai-lessons/${lesson.id}/pack`;
   await page.goto(`/ai-lessons?lesson=${lesson.id}`);
+  await expect(
+    page.getByRole("heading", { name: lesson.title, exact: true }),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Teaching Pack", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Teaching Pack" }),
@@ -466,6 +479,16 @@ test("owner resumes a teaching pack with versioned worksheets and a separate key
     source: { ...source, topic: "Independent chemistry worksheet" },
   });
   expect(unlinked.status).toBe(201);
+  const updatedWorksheet = await api(page, "/api/worksheets", "POST", {
+    requestId: randomUUID(),
+    source: {
+      ...source,
+      topic: "Revised ecosystem worksheet",
+      sourceLessonId: lesson.id,
+    },
+  });
+  expect(updatedWorksheet.status).toBe(201);
+  expect(updatedWorksheet.body.reference.version).toBe(2);
 
   await page.getByRole("link", { name: "Teaching Pack", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(packPath + "$"));
@@ -475,22 +498,44 @@ test("owner resumes a teaching pack with versioned worksheets and a separate key
     page.getByText("Worksheet version 2 · Based on lesson version 1"),
   ).toBeVisible();
   await expect(page.getByText(/uses an older lesson version/)).toBeVisible();
-  await expect(
-    page.getByRole("list", { name: "Linked worksheets" }).getByRole("listitem"),
-  ).toHaveCount(1);
+  const linkedRows = page
+    .getByRole("list", { name: "Linked worksheets" })
+    .getByRole("listitem");
+  await expect(linkedRows).toHaveCount(2);
+  const currentRow = linkedRows.filter({
+    has: page.getByRole("heading", {
+      name: updatedWorksheet.body.title,
+      exact: true,
+    }),
+  });
+  await expect(currentRow).toContainText("Based on lesson version 2");
+  await expect(currentRow).not.toContainText("older lesson version");
+  const originalRow = linkedRows.filter({
+    has: page.getByRole("heading", { name: saved.body.title, exact: true }),
+  });
   await expect(
     page.getByRole("heading", { name: unlinked.body.title, exact: true }),
   ).toHaveCount(0);
   expect(await (await page.request.get(packPath)).text()).not.toContain(marker);
   await inspect(page);
+  await page
+    .getByRole("link", { name: "Edit or export lesson", exact: true })
+    .click();
+  await expect(page).toHaveURL(new RegExp("[?]lesson=" + lesson.id + "$"));
+  await expect(
+    page.getByRole("heading", { name: "Revised PYP food webs", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Teaching Pack", exact: true }).click();
 
-  await page.getByRole("link", { name: "Open worksheet", exact: true }).click();
+  await originalRow
+    .getByRole("link", { name: "Open worksheet", exact: true })
+    .click();
   await expect(
     page.getByRole("tab", { name: "Student worksheet" }),
   ).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).not.toContainText(marker);
   await page.getByRole("link", { name: "Teaching Pack", exact: true }).click();
-  await page
+  await originalRow
     .getByRole("link", { name: "Open answer key", exact: true })
     .click();
   await expect(page.getByRole("tab", { name: "Answer key" })).toHaveAttribute(
