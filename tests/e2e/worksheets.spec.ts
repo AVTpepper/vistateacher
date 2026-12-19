@@ -265,6 +265,9 @@ test("teachers create, edit, recover, download, restore and delete a worksheet",
   await expect(
     page.getByRole("tab", { name: "Answer key", exact: true }),
   ).toBeFocused();
+  await expect(
+    page.getByRole("tab", { name: "Answer key", exact: true }),
+  ).toHaveCSS("transition-property", "none");
   await expect(page.getByRole("tabpanel")).toContainText(
     "CONFIDENTIAL_WORKSHEET_KEY_826",
   );
