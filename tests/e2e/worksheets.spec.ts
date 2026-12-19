@@ -575,3 +575,175 @@ test("owner resumes a teaching pack with versioned worksheets and a separate key
     await otherContext.close();
   }
 });
+
+test("owner creates and edits private teaching slides without overwriting lesson versions", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120000);
+  const owner = await account();
+  const outsider = await account();
+  await signIn(page, owner.email);
+
+  const createdLesson = await api(page, "/api/ai-lessons", "POST", {
+    requestId: randomUUID(),
+    source: {
+      subject: "Mathematics",
+      gradeLevel: "Grade 6",
+      topic: "Percentages at the winter market",
+      durationMinutes: 40,
+      teachingStyle: "balanced",
+      language: "English",
+      curriculum: "IB PYP",
+      availableMaterials: "Paper and pencils",
+      additionalInstructions: "Central idea: Market choices affect consumers.",
+    },
+  });
+  expect(createdLesson.status).toBe(201);
+  const lesson = createdLesson.body;
+  const slidesPage = `/ai-lessons/${lesson.id}/pack/slides`;
+  const slidesApi = `/api/ai-lessons/${lesson.id}/slides`;
+  const slidesRef = emulator().db.doc(
+    `lessons/${lesson.id}/teachingSlides/deck`,
+  );
+  await page.goto(`/ai-lessons?lesson=${lesson.id}`);
+  await page.getByRole("link", { name: "Teaching Pack", exact: true }).click();
+  await page.getByRole("link", { name: "Open slides" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Teaching Slides" }),
+  ).toBeVisible();
+  expect((await api(page, slidesApi)).body.saved).toBeNull();
+  expect((await slidesRef.get()).exists).toBe(false);
+
+  await page
+    .getByRole("button", { name: "Create slides", exact: true })
+    .click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Slides created and saved." }),
+  ).toBeAttached();
+  const original = (await api(page, slidesApi)).body.saved;
+  expect(original.revision).toBe(1);
+  expect(original.sourceVersion).toBe(1);
+  expect(original.deck.slides.length).toBeGreaterThanOrEqual(4);
+
+  const teacherNote = "PRIVATE-NOTES-ONLY-528136";
+  await page
+    .getByLabel("Slide title", { exact: true })
+    .fill("Warm winter market welcome");
+  await page.getByLabel("Private speaker notes").fill(teacherNote);
+  await page.getByRole("button", { name: "Add bullet" }).click();
+  await page
+    .getByLabel("Bullet 2", { exact: true })
+    .fill("Predict which price is the better deal.");
+  await page.getByRole("button", { name: "Move slide down" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Edit slide 2" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Add slide" }).click();
+  await page.getByRole("button", { name: "Remove slide" }).click();
+  const preview = page.getByRole("region", { name: "Classroom slide preview" });
+  await page
+    .getByRole("button", { name: /2\. Warm winter market welcome/ })
+    .click();
+  await expect(preview).toContainText(
+    "Predict which price is the better deal.",
+  );
+  await expect(preview).not.toContainText(teacherNote);
+  await expect(
+    page.getByRole("button", { name: "Download PowerPoint" }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Save slides" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Slides saved." }),
+  ).toBeAttached();
+  const saved = (await api(page, slidesApi)).body.saved;
+  expect(saved.revision).toBe(2);
+
+  const badSave = await api(page, slidesApi, "PATCH", {
+    revision: 1,
+    deck: original.deck,
+  });
+  expect(badSave.status).toBe(409);
+  expect(badSave.body.code).toBe("slides-conflict");
+  expect(
+    (await api(page, slidesApi, "POST", { sourceVersion: 1 })).body.saved,
+  ).toEqual(saved);
+  expect(
+    (
+      await api(page, slidesApi, "PATCH", {
+        revision: 2,
+        deck: { ...saved.deck, slides: [] },
+      })
+    ).status,
+  ).toBe(400);
+  const foreignOrigin = await page.request.patch(slidesApi, {
+    headers: { Origin: "https://untrusted.example" },
+    data: { revision: 2, deck: saved.deck },
+  });
+  expect(foreignOrigin.status()).toBe(403);
+
+  expect(
+    (
+      await api(page, `/api/ai-lessons/${lesson.id}`, "PATCH", {
+        content: { ...lesson.content, title: "Revised winter market" },
+        expectedVersion: 1,
+        visibility: "published",
+      })
+    ).status,
+  ).toBe(200);
+  await page.reload();
+  await expect(
+    page.getByText("Based on lesson version 1 · Current lesson version 2"),
+  ).toBeVisible();
+  await expect(page.getByText(/uses an older lesson version/)).toBeVisible();
+  await page
+    .getByRole("button", { name: /2\. Warm winter market welcome/ })
+    .click();
+  await expect(page.getByLabel("Private speaker notes")).toHaveValue(
+    teacherNote,
+  );
+  await expect(preview).not.toContainText(teacherNote);
+  await inspect(page);
+
+  const pptx = await page.request.get(`${slidesApi}/powerpoint`);
+  expect(pptx.ok()).toBe(true);
+  expect(pptx.headers()["cache-control"]).toContain("no-store");
+  expect(pptx.headers()["content-type"]).toBe(
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  );
+  expect((await pptx.body()).subarray(0, 2).toString()).toBe("PK");
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download PowerPoint" }).click();
+  expect((await downloadPromise).suggestedFilename()).toMatch(/\.pptx$/);
+
+  const otherContext = await browser.newContext({
+    baseURL: new URL(page.url()).origin,
+  });
+  try {
+    const otherPage = await otherContext.newPage();
+    await otherPage.goto(slidesPage);
+    await expect(otherPage).toHaveURL(/\/sign-in\?returnTo=/);
+    expect((await otherPage.request.get(slidesApi)).status()).toBe(401);
+    expect(
+      (await otherPage.request.get(`${slidesApi}/powerpoint`)).status(),
+    ).toBe(401);
+    await signIn(otherPage, outsider.email);
+    expect((await otherPage.goto(slidesPage))?.status()).toBe(404);
+    for (const [path, method, body] of [
+      [slidesApi, "GET", undefined],
+      [slidesApi, "POST", { sourceVersion: 2 }],
+      [slidesApi, "PATCH", { revision: 2, deck: original.deck }],
+      [`${slidesApi}/powerpoint`, "GET", undefined],
+    ] as const) {
+      expect((await api(otherPage, path, method, body)).status).toBe(404);
+    }
+    expect(await otherPage.content()).not.toContain(teacherNote);
+  } finally {
+    await otherContext.close();
+  }
+  expect((await slidesRef.get()).data()).toEqual(saved);
+  expect(
+    (await api(page, `/api/ai-lessons/${lesson.id}`, "DELETE")).status,
+  ).toBe(200);
+  expect((await slidesRef.get()).exists).toBe(false);
+});
