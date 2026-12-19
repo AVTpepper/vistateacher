@@ -5,6 +5,7 @@ import {
   FileText,
   LockKeyhole,
   Plus,
+  Presentation,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -34,8 +35,8 @@ export function TeachingPackView({
         <h1 className="font-serif text-3xl">Teaching Pack</h1>
         <p className="text-lg font-semibold">{lesson.title}</p>
         <p className="text-muted-foreground text-sm">
-          Your saved lesson, linked worksheets, and separate teacher answer
-          keys.
+          Your saved lesson, classroom slides, linked worksheets, and separate
+          teacher answer keys.
         </p>
       </header>
 
@@ -64,6 +65,28 @@ export function TeachingPackView({
             <LessonContentPreview content={lesson.content} />
           </div>
         </details>
+      </section>
+
+      <section
+        aria-labelledby="pack-slides-heading"
+        className="surface-card space-y-3 p-5 break-words sm:p-6"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <h2 id="pack-slides-heading" className="font-serif text-2xl">
+              Slides
+            </h2>
+            <p className="text-muted-foreground text-sm">
+              Build and edit a private classroom deck from this lesson. Download
+              it as a PowerPoint without your speaker notes.
+            </p>
+          </div>
+          <Button asChild variant="outline">
+            <Link href={`/ai-lessons/${lessonId}/pack/slides`} prefetch={false}>
+              <Presentation aria-hidden="true" /> Open slides
+            </Link>
+          </Button>
+        </div>
       </section>
 
       <section
