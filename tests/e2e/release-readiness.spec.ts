@@ -83,11 +83,15 @@ test("edits an owned forum reply and preserves errors in the dialog", async ({
   await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(dialog).toBeHidden();
   await expect(
-    page.getByText("Updated forum reply for release."),
+    page
+      .getByRole("main")
+      .getByText("Updated forum reply for release.", { exact: true }),
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByText("Updated forum reply for release."),
+    page
+      .getByRole("main")
+      .getByText("Updated forum reply for release.", { exact: true }),
   ).toBeVisible();
 });
 
