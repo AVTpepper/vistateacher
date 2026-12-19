@@ -26,10 +26,7 @@
     "browser": {
       "passed": 44,
       "skipped": 0,
-      "projects": [
-        "chromium",
-        "mobile-chrome"
-      ],
+      "projects": ["chromium", "mobile-chrome"],
       "files": [
         "lesson-reliability.spec.ts",
         "google-docs.spec.ts",

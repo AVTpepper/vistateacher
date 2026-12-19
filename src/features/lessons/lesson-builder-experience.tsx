@@ -1683,9 +1683,12 @@ export function LessonBuilderExperience({
         >
           {lesson?.moderationStatus === "rejected" && (
             <p role="status" className="bg-muted mb-4 rounded-xl p-4 text-sm">
-              This lesson's shared copy is hidden by moderators. You can keep
-              editing and exporting your private lesson. Editing will not remove
-              this restriction. <Link href="/support" className="font-semibold underline">Contact support</Link>
+              This lesson&apos;s shared copy is hidden by moderators. You can
+              keep editing and exporting your private lesson. Editing will not
+              remove this restriction.{" "}
+              <Link href="/support" className="font-semibold underline">
+                Contact support
+              </Link>
             </p>
           )}
           {working && !lesson && (

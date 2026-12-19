@@ -52,10 +52,7 @@
     "browser": {
       "passedDistinctScenarios": 12,
       "skippedDistinctScenarios": 2,
-      "projects": [
-        "chromium",
-        "mobile-chrome"
-      ],
+      "projects": ["chromium", "mobile-chrome"],
       "scope": [
         "Community-first sign-in and platform navigation",
         "Protected permalink return destination and clipboard sharing",
@@ -69,10 +66,7 @@
     },
     "focusedControlInteractions": {
       "passed": 2,
-      "scope": [
-        "Rating selection",
-        "Forum edit cancellation"
-      ]
+      "scope": ["Rating selection", "Forum edit cancellation"]
     },
     "nativePdfNavigation": {
       "passed": 1,
@@ -88,11 +82,7 @@
     "navigationJourneys": {
       "checked": 27,
       "successful": 27,
-      "widths": [
-        1440,
-        1024,
-        390
-      ]
+      "widths": [1440, 1024, 390]
     },
     "accessibility": {
       "pageScans": 8,
@@ -137,10 +127,7 @@
     "currentBrowserRelease": {
       "passed": 44,
       "skipped": 0,
-      "projects": [
-        "chromium",
-        "mobile-chrome"
-      ],
+      "projects": ["chromium", "mobile-chrome"],
       "files": [
         "lesson-reliability.spec.ts",
         "google-docs.spec.ts",
@@ -155,10 +142,7 @@
     "previousNotificationBrowserRegression": {
       "passed": 18,
       "skipped": 0,
-      "projects": [
-        "chromium",
-        "mobile-chrome"
-      ],
+      "projects": ["chromium", "mobile-chrome"],
       "notificationChecks": 6,
       "worksheetChecks": 4,
       "lessonMessagingNotificationChecks": 8
@@ -170,10 +154,7 @@
     "previousGoogleDocsBrowserRegression": {
       "passed": 6,
       "skipped": 0,
-      "projects": [
-        "chromium",
-        "mobile-chrome"
-      ],
+      "projects": ["chromium", "mobile-chrome"],
       "scope": "Focused native Docs, snapshot publication and recovery release; Google network mocked"
     },
     "lessonReliabilityRelease": "lesson-reliability/verification.json"

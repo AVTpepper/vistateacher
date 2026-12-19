@@ -392,7 +392,9 @@ html:has(.marketing-flow) {
   padding-right: 3.5rem;
 }
 
-[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] {
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]
+  [data-close-button] {
   width: 2.75rem;
   height: 2.75rem;
   top: 0.25rem;
