@@ -386,3 +386,137 @@ test("worksheet endpoints reject private access, stale saves and invalid export 
   });
   expect(invalidOrigin.status()).toBe(403);
 });
+
+test("owner resumes a teaching pack with versioned worksheets and a separate key", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120000);
+  const owner = await account();
+  const outsider = await account();
+  await signIn(page, owner.email);
+
+  const createdLesson = await api(page, "/api/ai-lessons", "POST", {
+    requestId: randomUUID(),
+    source: {
+      subject: "Science",
+      gradeLevel: "Grade 6",
+      topic: "Local food webs",
+      durationMinutes: 40,
+      teachingStyle: "balanced",
+      language: "English",
+      curriculum: "IB PYP",
+      availableMaterials: "Paper and pencils",
+      additionalInstructions: "Central idea: Ecosystems depend on connections.",
+    },
+  });
+  expect(createdLesson.status).toBe(201);
+  const lesson = createdLesson.body;
+  const packPath = `/ai-lessons/${lesson.id}/pack`;
+  await page.goto(`/ai-lessons?lesson=${lesson.id}`);
+  await page.getByRole("link", { name: "Teaching Pack", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Teaching Pack" }),
+  ).toBeVisible();
+  await expect(page.getByText("Current lesson version 1")).toBeVisible();
+  await expect(page.getByText(/No linked worksheets yet/)).toBeVisible();
+  await page.getByText("Preview lesson plan", { exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: lesson.title, exact: true }),
+  ).toBeVisible();
+
+  await page
+    .getByRole("link", { name: "Create worksheet", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Create worksheet" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Based on your lesson:", { exact: false }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Generate worksheet", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/worksheets\/(?!new)[^/?]+\?from=pack$/, {
+    timeout: 30000,
+  });
+  const worksheetPath = new URL(page.url()).pathname;
+  const existing = (await api(page, "/api" + worksheetPath)).body;
+  expect(existing.reference.version).toBe(1);
+
+  const marker = "PACK TEACHER ONLY MARKER 8619";
+  const content = structuredClone(existing.content);
+  const answer = content.answerKey.find(
+    (entry: { type: string }) => entry.type === "shortAnswer",
+  );
+  expect(answer).toBeTruthy();
+  answer.modelAnswer = marker;
+  const saved = await api(page, "/api" + worksheetPath, "PATCH", {
+    content,
+    expectedVersion: 1,
+  });
+  expect(saved.status).toBe(200);
+  const edit = await api(page, `/api/ai-lessons/${lesson.id}`, "PATCH", {
+    content: { ...lesson.content, title: "Revised PYP food webs" },
+    expectedVersion: 1,
+  });
+  expect(edit.status).toBe(200);
+  const unlinked = await api(page, "/api/worksheets", "POST", {
+    requestId: randomUUID(),
+    source: { ...source, topic: "Independent chemistry worksheet" },
+  });
+  expect(unlinked.status).toBe(201);
+
+  await page.getByRole("link", { name: "Teaching Pack", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(packPath + "$"));
+  await page.reload();
+  await expect(page.getByText("Current lesson version 2")).toBeVisible();
+  await expect(
+    page.getByText("Worksheet version 2 · Based on lesson version 1"),
+  ).toBeVisible();
+  await expect(page.getByText(/uses an older lesson version/)).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "Linked worksheets" }).getByRole("listitem"),
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole("heading", { name: unlinked.body.title, exact: true }),
+  ).toHaveCount(0);
+  expect(await (await page.request.get(packPath)).text()).not.toContain(marker);
+  await inspect(page);
+
+  await page.getByRole("link", { name: "Open worksheet", exact: true }).click();
+  await expect(
+    page.getByRole("tab", { name: "Student worksheet" }),
+  ).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel")).not.toContainText(marker);
+  await page.getByRole("link", { name: "Teaching Pack", exact: true }).click();
+  await page
+    .getByRole("link", { name: "Open answer key", exact: true })
+    .click();
+  await expect(page.getByRole("tab", { name: "Answer key" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.getByRole("tabpanel")).toContainText(marker);
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await expect(
+    page.getByRole("menuitem", { name: "Download answer key PDF" }),
+  ).toBeVisible();
+
+  const otherContext = await browser.newContext({
+    baseURL: new URL(page.url()).origin,
+  });
+  try {
+    const otherPage = await otherContext.newPage();
+    await otherPage.goto(packPath);
+    await expect(otherPage).toHaveURL(/\/sign-in\?returnTo=/);
+    await signIn(otherPage, outsider.email);
+    expect((await otherPage.goto(packPath))?.status()).toBe(404);
+    expect(
+      (await otherPage.goto(worksheetPath + "?view=answer-key"))?.status(),
+    ).toBe(404);
+    expect(await otherPage.content()).not.toContain(marker);
+  } finally {
+    await otherContext.close();
+  }
+});

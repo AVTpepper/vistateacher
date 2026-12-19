@@ -354,6 +354,12 @@ function LessonDisplay({
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
+            <Button asChild variant="inverse">
+              <Link href={`/ai-lessons/${lesson.id}/pack`} prefetch={false}>
+                <BookOpen className="size-3" aria-hidden="true" />
+                Teaching Pack
+              </Link>
+            </Button>
             <Button
               variant="inverse"
               type="button"
