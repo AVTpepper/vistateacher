@@ -629,13 +629,19 @@ test("a simulated AI budget preflight rejection retains the brief without a job,
     brief.duration,
   );
   await expect(
-    page.getByLabel("Student needs (optional)", { exact: true }),
+    page.getByRole("textbox", {
+      name: "Student needs (optional)",
+      exact: true,
+    }),
   ).toHaveValue(brief.needs);
   await page
     .getByText("More teaching context (optional)", { exact: true })
     .click();
   await expect(
-    page.getByLabel("Additional teacher instructions", { exact: true }),
+    page.getByRole("textbox", {
+      name: "Additional teacher instructions",
+      exact: true,
+    }),
   ).toHaveValue(brief.instructions);
   await expect(
     page.getByRole("button", { name: "Generate lesson", exact: true }),
