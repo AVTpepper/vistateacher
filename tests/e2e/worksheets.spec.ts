@@ -3,7 +3,7 @@ import { copyFile, mkdir, readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { getFirestore } from "firebase-admin/firestore";
+import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import AxeBuilder from "@axe-core/playwright";
 
 function emulator() {
@@ -394,6 +394,10 @@ test("owner resumes a teaching pack with versioned worksheets and a separate key
   test.setTimeout(120000);
   const owner = await account();
   const outsider = await account();
+  const allowNextDemoGeneration = () =>
+    emulator()
+      .db.doc(`usage/${owner.uid}_${new Date().toISOString().slice(0, 7)}`)
+      .update({ lastAiLessonAt: Timestamp.fromMillis(0) });
   await signIn(page, owner.email);
 
   const createdLesson = await api(page, "/api/ai-lessons", "POST", {
@@ -447,6 +451,7 @@ test("owner resumes a teaching pack with versioned worksheets and a separate key
   await expect(
     page.getByText("Based on your lesson:", { exact: false }),
   ).toBeVisible();
+  await allowNextDemoGeneration();
   await page
     .getByRole("button", { name: "Generate worksheet", exact: true })
     .click();
@@ -474,11 +479,13 @@ test("owner resumes a teaching pack with versioned worksheets and a separate key
     expectedVersion: 1,
   });
   expect(edit.status).toBe(200);
+  await allowNextDemoGeneration();
   const unlinked = await api(page, "/api/worksheets", "POST", {
     requestId: randomUUID(),
     source: { ...source, topic: "Independent chemistry worksheet" },
   });
   expect(unlinked.status).toBe(201);
+  await allowNextDemoGeneration();
   const updatedWorksheet = await api(page, "/api/worksheets", "POST", {
     requestId: randomUUID(),
     source: {
