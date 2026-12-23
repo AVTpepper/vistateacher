@@ -54,8 +54,8 @@ async function signIn(page: Page, email: string) {
   await expect(page).toHaveURL(/\/dashboard$/, { timeout: 30000 });
   await expect(
     page
-      .getByRole("navigation", { name: "Teaching tools" })
-      .getByRole("link", { name: "Create a lesson", exact: true }),
+      .getByRole("navigation", { name: "Dashboard quick actions" })
+      .getByRole("link", { name: /^Build a lesson/ }),
   ).toHaveAttribute("href", "/ai-lessons");
 }
 async function send(page: Page, recipientId: string) {

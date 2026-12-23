@@ -121,9 +121,11 @@ test("teachers create, edit, recover, download, restore and delete a worksheet",
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await signIn(page, teacher.email);
-  await page
-    .getByRole("link", { name: "Create a worksheet", exact: true })
-    .click();
+  const createWorksheet = page
+    .getByRole("navigation", { name: "Dashboard quick actions" })
+    .getByRole("link", { name: /^Create a worksheet/ });
+  await expect(createWorksheet).toHaveAttribute("href", "/worksheets/new");
+  await createWorksheet.click();
   await expect(
     page.getByRole("heading", { name: "Create worksheet", exact: true }),
   ).toBeVisible();
