@@ -1119,6 +1119,23 @@ async function seedNetworkUser(
 }
 
 describe("Firestore rules", () => {
+  it("blocks legacy public presence timestamps, even with no migration", async () => {
+    await seedActiveUser("legacy-presence");
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(
+        doc(context.firestore(), "users", "legacy-presence"),
+        { lastActiveAt: new Date() },
+        { merge: true },
+      );
+      await setDoc(doc(context.firestore(), "userPrivate", "legacy-presence"), {
+        lastActiveAt: new Date(),
+      });
+    });
+    const guest = testEnv.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(guest, "users", "legacy-presence")));
+    await assertFails(getDoc(doc(guest, "userPrivate", "legacy-presence")));
+  });
+
   it("allows public profile reads but protects private user data", async () => {
     await seedActiveUser("owner");
     await testEnv.withSecurityRulesDisabled(async (context) => {

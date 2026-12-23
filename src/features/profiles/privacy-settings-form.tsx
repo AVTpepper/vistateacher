@@ -111,6 +111,20 @@ export function PrivacySettingsForm({
           }
         />
         <ToggleRow
+          label="Share my online status"
+          description="Plus members can see whether you are recently active, never the exact time. Off by default."
+          checked={settings.privacySettings.shareOnlineStatus === true}
+          onChange={(checked) =>
+            setSettings((current) => ({
+              ...current,
+              privacySettings: {
+                ...current.privacySettings,
+                shareOnlineStatus: checked,
+              },
+            }))
+          }
+        />
+        <ToggleRow
           label="Allow messages from teachers I'm not connected with"
           description="When off, only accepted connections can send you messages. You can still block any teacher."
           checked={settings.privacySettings.allowMessagesFromNonConnections}

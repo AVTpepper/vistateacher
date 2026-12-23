@@ -5,7 +5,7 @@ async function signIn(page: Page, email: string) {
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill("VistaTeacher1!");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/app$/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 30_000 });
 }
 
 async function expectDialogInsideViewport(page: Page) {
@@ -206,6 +206,33 @@ test("edits resource metadata and messages with recoverable failures", async ({
       .getByLabel("Conversation with Alex Rivera")
       .getByText("Updated organizer message.", { exact: true }),
   ).toBeVisible();
+});
+
+test("pricing yearly selection reaches checkout without a payment", async ({
+  page,
+}) => {
+  await signIn(page, "community@vista.local");
+  const requests: string[] = [];
+  await page.route("**/api/billing/checkout", async (route) => {
+    requests.push(route.request().postDataJSON().interval);
+    await route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "Intercepted test checkout." }),
+    });
+  });
+  await page.goto("/pricing");
+  await page.getByRole("link", { name: "$79 yearly" }).click();
+  await expect(page.getByRole("link", { name: "$79 yearly" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await expect(
+    page.getByRole("button", { name: "$9 monthly", exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Choose Plus · $79 yearly" }).click();
+  await expect(page).toHaveURL(/checkout\?interval=year$/);
+  await expect.poll(() => requests).toEqual(["year"]);
 });
 
 test("recovers from embedded checkout initialization failures", async ({

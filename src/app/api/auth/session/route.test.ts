@@ -51,7 +51,7 @@ it.each(["ready", "recovery-required"])(
     state.recover.mockResolvedValue({ state: recoveryState });
     const response = await POST(request());
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ next: "/app" });
+    expect(await response.json()).toEqual({ next: "/dashboard" });
     expect(response.cookies.get(SESSION_COOKIE_NAME)?.value).toBe(
       "verified-session",
     );

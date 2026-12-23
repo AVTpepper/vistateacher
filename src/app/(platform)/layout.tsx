@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { hrefWithReturnTo, safeReturnTo } from "@/lib/auth/return-to";
 
 import { PlatformShell } from "@/components/platform/platform-shell";
 import { requireCurrentAccount } from "@/lib/auth/session";
@@ -15,6 +18,13 @@ export default async function PlatformLayout({
   children: React.ReactNode;
 }) {
   const account = await requireCurrentAccount();
+  if (!account.onboarded) {
+    const destination = safeReturnTo(
+      (await headers()).get("x-vistateacher-return-to"),
+    );
+    if (destination && destination.split("?")[0] !== "/onboarding")
+      redirect(hrefWithReturnTo("/onboarding", destination));
+  }
   const [profile, billing] = await Promise.all([
     adminDb().doc(`users/${account.uid}`).get(),
     getBillingState(account.uid).catch(() => null),

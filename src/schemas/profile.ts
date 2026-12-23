@@ -50,6 +50,7 @@ export const privateSettingsSchema = z.object({
   }),
   privacySettings: z.object({
     shareContactInfo: z.boolean(),
+    shareOnlineStatus: z.boolean().optional(),
     allowMessagesFromNonConnections: z.boolean().default(false),
   }),
   notificationSettings: z.object({

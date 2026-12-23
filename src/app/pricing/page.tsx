@@ -47,7 +47,7 @@ export default async function PricingPage({
     <ContentPage
       eyebrow="Simple plans"
       title="Connect for free. Add Plus for more AI planning."
-      intro="Connections, messaging, community resource sharing, and standard PDF and Word exports are free. Plus gives you more AI actions for lessons and worksheets, plus full analytics."
+      intro="Connections, messaging, community resource sharing, and standard PDF and Word exports are free. Plus gives you more AI actions for lessons and worksheets, plus advanced analytics tools."
     >
       <MarketingFlow>
         <div
@@ -148,7 +148,7 @@ export default async function PricingPage({
                         account
                           ? account.onboarded
                             ? plan.id === "plus"
-                              ? "/settings/billing"
+                              ? `/settings/billing?plan=plus&interval=${interval}`
                               : SIGNED_IN_HOME
                             : planIntentHref(
                                 "/onboarding",
@@ -202,7 +202,7 @@ export default async function PricingPage({
                   icon: "sparkles",
                   eyebrow: "A little help with the prep",
                   title: "One shared AI allowance",
-                  description: `Creating a lesson or refining one with AI uses one action. Choose any mix: ${PLAN_ENTITLEMENTS.free.aiLessonsPerMonth} actions per month with Community or ${PLAN_ENTITLEMENTS.plus.aiLessonsPerMonth} with Plus. Manual editing uses no actions.`,
+                  description: `Creating a lesson, generating a worksheet or refining with AI uses one action. Choose any mix: ${PLAN_ENTITLEMENTS.free.aiLessonsPerMonth} actions per month with Community or ${PLAN_ENTITLEMENTS.plus.aiLessonsPerMonth} with Plus. For example: Community can create one lesson, one worksheet and refine once. Plus can create 20 lessons, 20 worksheets and refine 10 times. Manual editing uses no actions.`,
                   tags: ["Create", "Refine", "Keep your own voice"],
                 },
                 {

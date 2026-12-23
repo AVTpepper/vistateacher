@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import {
-  MarketingFooter,
-  MarketingHeader,
-} from "@/components/marketing/marketing-shell";
+import { SessionAwareSiteShell } from "@/components/shared/session-aware-site-shell";
 import { ProfileView } from "@/features/profiles/profile-view";
 import { ProfileTabProvider } from "@/features/profiles/profile-tab-context";
 import { getCurrentAccount } from "@/lib/auth/session";
@@ -51,9 +48,8 @@ export default async function PublicEducatorPage({
   if (!data) notFound();
 
   return (
-    <div className="bg-background min-h-screen">
-      <MarketingHeader />
-      <main className="px-4 py-8 lg:px-6">
+    <SessionAwareSiteShell>
+      <div className="px-4 py-8 lg:px-6">
         <ProfileTabProvider initialTab={activeTab} key={uid}>
           <ProfileView
             data={data}
@@ -68,8 +64,7 @@ export default async function PublicEducatorPage({
             }}
           />
         </ProfileTabProvider>
-      </main>
-      <MarketingFooter />
-    </div>
+      </div>
+    </SessionAwareSiteShell>
   );
 }

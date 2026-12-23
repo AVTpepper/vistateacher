@@ -32,14 +32,26 @@ export function projectAnalytics(
     lessonsGeneratedTotal: aggregate.lessonsGeneratedTotal,
   };
   if (plan === "free") return { summary, fullAnalytics: false, series: null };
+  // Legacy series lack provenance. Do not mix samples or invent missing months.
+  const snapshots = aggregate.verifiedMonthlySnapshots ?? [];
+  const sorted = [...snapshots].sort((a, b) =>
+    a.period.localeCompare(b.period),
+  );
+  const points = (
+    key: "connections" | "profileViews" | "downloads" | "engagements",
+  ) =>
+    sorted.map((snapshot) => ({
+      period: snapshot.period,
+      value: snapshot[key],
+    }));
   return {
     summary,
     fullAnalytics: true,
     series: {
-      followerGrowth: aggregate.followerGrowth,
-      resourceDownloads: aggregate.resourceDownloads,
-      profileViewTrend: aggregate.profileViewTrend,
-      engagementTrend: aggregate.engagementTrend,
+      followerGrowth: points("connections"),
+      resourceDownloads: points("downloads"),
+      profileViewTrend: points("profileViews"),
+      engagementTrend: points("engagements"),
     },
   };
 }

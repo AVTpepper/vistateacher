@@ -161,8 +161,8 @@ export async function getProfileView(
   const privateUser = parsedPrivate?.success ? parsedPrivate.data : null;
   const isOwner = viewerUid === uid;
   const lastActiveAt =
-    profileSnapshot.data()?.lastActiveAt instanceof Timestamp
-      ? profileSnapshot.data()!.lastActiveAt.toDate()
+    privateSnapshot.data()?.lastActiveAt instanceof Timestamp
+      ? privateSnapshot.data()!.lastActiveAt.toDate()
       : null;
   const [relationship, , outgoingBlock, incomingBlock] = await Promise.all([
     viewerUid && !isOwner
@@ -191,6 +191,14 @@ export async function getProfileView(
     connectionDirection = relationship?.direction ?? null;
   }
 
+  const canViewOnlineStatus =
+    Boolean(viewerUid && !isOwner) &&
+    viewerBilling?.effectivePlan === "plus" &&
+    privateUser?.privacySettings.shareOnlineStatus === true &&
+    profile.status === "active" &&
+    outgoingBlock?.exists !== true &&
+    incomingBlock?.exists !== true;
+
   return {
     profile,
     joinedLabel: joinedLabel(profile.createdAt),
@@ -210,9 +218,8 @@ export async function getProfileView(
       }),
     connectionStatus,
     connectionDirection,
-    canViewOnlineStatus:
-      Boolean(viewerUid && !isOwner) && viewerBilling?.effectivePlan === "plus",
-    isOnline: isRecentlyOnline(lastActiveAt),
+    canViewOnlineStatus,
+    isOnline: canViewOnlineStatus && isRecentlyOnline(lastActiveAt),
   };
 }
 

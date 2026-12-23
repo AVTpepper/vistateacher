@@ -163,6 +163,9 @@ test("protects the platform shell without a server session", async ({
     "/app",
     "/discover",
     "/network",
+    "/worksheets/new?lesson=example",
+    "/worksheets/example?view=answer-key&from=pack",
+    "/lessons/example",
     "/settings/billing/checkout?interval=month",
   ]) {
     await page.goto(path);
