@@ -26,7 +26,7 @@ export default function PrivacyPage() {
           ],
           [
             "Public and private information",
-            "Professional profile information may be public. Contact details, account settings, subscription records, private messages, and saved lessons have restricted access as described by the product controls.",
+            "Professional profile information may be public. Contact details, account settings, subscription records, private messages, and saved teaching materials have restricted access as described by the product controls. Online status is off by default. If you opt in, eligible Plus members can see whether you have been recently active; exact activity times are not public. You can turn it off in settings.",
           ],
           [
             "Service providers",

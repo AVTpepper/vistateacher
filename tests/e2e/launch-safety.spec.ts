@@ -121,7 +121,7 @@ async function signIn(page: Page, email: string) {
   );
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   expect((await session).status()).toBe(200);
-  await expect(page).toHaveURL(/\/app$/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 30_000 });
 }
 
 async function otherActor(browser: Browser, info: TestInfo) {

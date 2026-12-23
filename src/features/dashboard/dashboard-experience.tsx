@@ -7,15 +7,14 @@ import {
   CreditCard,
   Download,
   Eye,
+  FileText,
   Heart,
   LayoutDashboard,
   Lock,
   MessageCircle,
-  MessageSquareText,
   Sparkles,
   Star,
   TrendingUp,
-  UserPlus,
   Users,
   WandSparkles,
 } from "lucide-react";
@@ -154,7 +153,10 @@ export function DashboardExperience({
       : [];
 
   return (
-    <div data-testid="dashboard" className="page-container max-w-6xl space-y-5">
+    <div
+      data-testid="dashboard"
+      className="page-container max-w-6xl space-y-6 sm:space-y-8"
+    >
       <section className="bg-sidebar relative max-w-full min-w-0 overflow-hidden rounded-xl px-4 py-6 text-white sm:px-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
           <UserAvatar
@@ -169,22 +171,6 @@ export function DashboardExperience({
             <p className="mt-1 max-w-2xl text-sm leading-6 text-white/80">
               {insight}
             </p>
-          </div>
-          <div className="flex max-w-full flex-wrap gap-2 sm:shrink-0">
-            <Link
-              href="/ai-lessons"
-              className="flex h-9 items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-bold hover:bg-white/20"
-            >
-              <Sparkles className="text-accent-readable size-3.5" />
-              Build a lesson
-            </Link>
-            <Link
-              href="/discover"
-              className="flex h-9 items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-bold hover:bg-white/20"
-            >
-              <UserPlus className="size-3.5" />
-              Find teachers
-            </Link>
           </div>
         </div>
       </section>
@@ -209,10 +195,10 @@ export function DashboardExperience({
             tone: "text-primary bg-primary/10",
           },
           {
-            href: "/forum/new",
-            label: "Start a discussion",
-            detail: "Learn with the community",
-            icon: MessageSquareText,
+            href: "/worksheets/new",
+            label: "Create a worksheet",
+            detail: "Practice and answer keys",
+            icon: FileText,
             tone: "text-success bg-success/10",
           },
           {
@@ -253,10 +239,10 @@ export function DashboardExperience({
         >
           <div className="mb-4">
             <h2 id="action-center-heading" className="font-serif text-xl">
-              Action center
+              Continue where you left off
             </h2>
             <p className="text-muted-foreground text-xs">
-              Small next steps to finish your work and improve visibility.
+              Pick up saved work and important next steps.
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -291,48 +277,6 @@ export function DashboardExperience({
           </div>
         </section>
       )}
-
-      <section aria-labelledby="analytics-heading">
-        <div className="mb-3 flex min-w-0 items-end justify-between gap-3">
-          <div className="min-w-0">
-            <h2 id="analytics-heading" className="font-serif text-xl">
-              Your analytics
-            </h2>
-            <p className="text-muted-foreground text-xs">
-              Trusted aggregate activity, updated by VistaTeacher.
-            </p>
-          </div>
-          <span
-            className={`rounded px-2 py-1 text-[10px] font-bold uppercase ${dashboard.plan === "plus" ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground"}`}
-          >
-            {dashboard.plan}
-          </span>
-        </div>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-          {metrics.map((metric) => {
-            const Icon = metric.icon;
-            return (
-              <Link
-                key={metric.label}
-                href={metric.href}
-                className="surface-card surface-card-interactive max-w-full min-w-0 p-3 sm:p-4"
-              >
-                <span
-                  className={`grid size-8 place-items-center rounded-lg ${metric.tone}`}
-                >
-                  <Icon className="size-4" />
-                </span>
-                <p className="mt-3 text-2xl font-bold">
-                  {metric.value.toLocaleString()}
-                </p>
-                <p className="text-muted-foreground truncate text-xs">
-                  {metric.label}
-                </p>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
 
       <section className="surface-card max-w-full min-w-0 p-4 sm:p-5">
         <SectionHeading
@@ -513,6 +457,48 @@ export function DashboardExperience({
         </div>
       </section>
 
+      <section aria-labelledby="analytics-heading">
+        <div className="mb-3 flex min-w-0 items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h2 id="analytics-heading" className="font-serif text-xl">
+              Your activity at a glance
+            </h2>
+            <p className="text-muted-foreground text-xs">
+              Current recorded activity in your account.
+            </p>
+          </div>
+          <span
+            className={`rounded px-2 py-1 text-[10px] font-bold uppercase ${dashboard.plan === "plus" ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground"}`}
+          >
+            {dashboard.plan === "plus" ? "Plus" : "Community"}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+          {metrics.map((metric) => {
+            const Icon = metric.icon;
+            return (
+              <Link
+                key={metric.label}
+                href={metric.href}
+                className="surface-card surface-card-interactive max-w-full min-w-0 p-3 sm:p-4"
+              >
+                <span
+                  className={`grid size-8 place-items-center rounded-lg ${metric.tone}`}
+                >
+                  <Icon className="size-4" />
+                </span>
+                <p className="mt-3 text-2xl font-bold">
+                  {metric.value.toLocaleString()}
+                </p>
+                <p className="text-muted-foreground truncate text-xs">
+                  {metric.label}
+                </p>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
       {dashboard.topResources.length > 0 && (
         <section className="surface-card max-w-full min-w-0 p-4 sm:p-5">
           <SectionHeading
@@ -565,8 +551,8 @@ export function DashboardExperience({
               </span>
               <h3 className="mt-3 text-sm font-bold">Plus analytics</h3>
               <p className="text-muted-foreground mx-auto mt-1 max-w-sm text-xs leading-5">
-                Unlock audience, download, and engagement trends from your
-                aggregate activity.
+                Advanced trends require verified historical data. Your current
+                activity is available above.
               </p>
               <Link
                 href="/settings/billing"
@@ -584,10 +570,10 @@ export function DashboardExperience({
         className="mx-auto max-w-lg"
       />
 
-      <section className="surface-card mx-auto max-w-lg p-5">
+      <section className="surface-card max-w-full min-w-0 p-4 sm:p-5">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 className="font-serif text-lg">Plan and usage</h2>
+            <h2 className="font-serif text-lg">Plan &amp; usage</h2>
             <p className="text-muted-foreground text-xs">
               {dashboard.plan === "plus"
                 ? "Plus membership"

@@ -21,7 +21,7 @@ async function signIn(page: Page, email: string) {
   await page.getByLabel("Password", { exact: true }).fill("VistaTeacher1!");
   await page.getByRole("button", { name: "Sign in" }).click();
   try {
-    await expect(page).toHaveURL(/\/app$/, { timeout: 30_000 });
+    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 30_000 });
   } catch (error) {
     throw new Error(
       `${String(error)}\nBrowser diagnostics:\n${diagnostics.join("\n") || "none"}`,
@@ -194,6 +194,8 @@ test("signs in a seeded educator and protects platform workflows", async ({
   page,
 }) => {
   await signIn(page, "community@vista.local");
+  await expect(page.getByTestId("dashboard")).toBeVisible();
+  await page.goto("/app");
 
   await expect(
     page.getByRole("heading", { name: "Community feed", exact: true }),
@@ -241,7 +243,7 @@ test("signs in a seeded educator and protects platform workflows", async ({
   await page.goto("/pricing");
   await expect(
     page.getByRole("link", { name: /^VistaTeacher(?: home)?$/ }).first(),
-  ).toHaveAttribute("href", "/app");
+  ).toHaveAttribute("href", "/dashboard");
   await expect(
     page.getByRole("link", { name: "Sign in", exact: true }),
   ).toHaveCount(0);

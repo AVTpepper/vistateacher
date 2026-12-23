@@ -51,9 +51,11 @@ export function BillingControls({
   preferredInterval?: BillingInterval;
 }) {
   const router = useRouter();
-  const [interval, setInterval] = useState<BillingInterval>(
-    billing.billingInterval ?? preferredInterval ?? "month",
+  const [localInterval, setInterval] = useState<BillingInterval>(
+    preferredInterval ?? billing.billingInterval ?? "month",
   );
+  // Pricing owns the interval through its URL; do not retain stale local state.
+  const interval = compact ? (preferredInterval ?? "month") : localInterval;
   const [pending, setPending] = useState<"checkout" | "portal" | null>(null);
 
   async function action(kind: "checkout" | "portal"): Promise<void> {
@@ -78,7 +80,7 @@ export function BillingControls({
         trialEnd={trialEnd}
       />
 
-      {billing.canCheckout && (
+      {billing.canCheckout && !compact && (
         <div
           className={cn(
             "grid grid-cols-2 gap-1 rounded-lg p-1",
@@ -122,7 +124,7 @@ export function BillingControls({
             ) : (
               <CreditCard />
             )}
-            Choose Plus
+            Choose Plus · {plusPriceLabel(interval)}
           </Button>
         )}
         {billing.canManageBilling && (

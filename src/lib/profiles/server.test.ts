@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Timestamp } from "firebase-admin/firestore";
 import { getProfileView } from "./server";
 import { newPrivateUserData } from "./private-user";
 
@@ -8,6 +9,7 @@ const state = vi.hoisted(() => ({
   writes: [] as string[],
   privateReadError: null as Error | null,
   relationship: vi.fn(),
+  billing: vi.fn(),
 }));
 vi.mock("@/lib/firebase/admin", () => {
   const reference = (path: string) => ({
@@ -36,7 +38,7 @@ vi.mock("@/lib/firebase/admin", () => {
   };
 });
 vi.mock("@/lib/billing/server", () => ({
-  getBillingState: async () => ({ effectivePlan: "free" }),
+  getBillingState: state.billing,
 }));
 vi.mock("@/lib/network/server", () => ({
   resolveConnectionRelationship: state.relationship,
@@ -49,6 +51,7 @@ beforeEach(() => {
   state.documents.clear();
   state.writes.length = 0;
   state.privateReadError = null;
+  state.billing.mockResolvedValue({ effectivePlan: "free" });
   state.relationship.mockResolvedValue({ status: "accepted", direction: null });
   state.documents.set("users/owner", {
     uid: "owner",
@@ -143,5 +146,48 @@ describe("public profile projection with unreadable private storage", () => {
     await expect(getProfileView("owner", null)).rejects.toThrow(
       "Read unavailable",
     );
+  });
+});
+
+describe("private presence", () => {
+  it("does not reveal legacy presence, even to Plus", async () => {
+    state.billing.mockResolvedValue({ effectivePlan: "plus" });
+    state.documents.get("users/owner")!.lastActiveAt = Timestamp.now();
+    state.documents.set(
+      "userPrivate/owner",
+      newPrivateUserData("login@example.com", null),
+    );
+    const result = await getProfileView("owner", "connected-viewer");
+    expect(result).toMatchObject({
+      canViewOnlineStatus: false,
+      isOnline: false,
+    });
+    expect(result?.profile).not.toHaveProperty("lastActiveAt");
+  });
+  it("shows only opted-in status to Plus and never to blocked visitors", async () => {
+    const privateUser = newPrivateUserData("login@example.com", null);
+    privateUser.privacySettings.shareOnlineStatus = true;
+    state.documents.set("userPrivate/owner", {
+      ...privateUser,
+      lastActiveAt: Timestamp.now(),
+    });
+    expect(await getProfileView("owner", "connected-viewer")).toMatchObject({
+      canViewOnlineStatus: false,
+      isOnline: false,
+    });
+    state.billing.mockResolvedValue({ effectivePlan: "plus" });
+    expect(await getProfileView("owner", "connected-viewer")).toMatchObject({
+      canViewOnlineStatus: true,
+      isOnline: true,
+    });
+    expect(await getProfileView("owner", null)).toMatchObject({
+      canViewOnlineStatus: false,
+      isOnline: false,
+    });
+    state.documents.set("blocks/owner_connected-viewer", {});
+    expect(await getProfileView("owner", "connected-viewer")).toMatchObject({
+      canViewOnlineStatus: false,
+      isOnline: false,
+    });
   });
 });

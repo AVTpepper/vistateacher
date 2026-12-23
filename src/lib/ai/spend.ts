@@ -9,14 +9,61 @@ import { z } from "zod";
 import { adminDb } from "@/lib/firebase/admin";
 
 export const RATE_REVISION = "2026-11-26-mini-standard-v1";
+export const LUNA_RATE_REVISION = "2026-12-23-luna-conservative-v1";
+const RATE_REVISIONS = [RATE_REVISION, LUNA_RATE_REVISION] as const;
 export const BUDGET_PATH = "aiBudgets/pilot";
 export const CEILING_NANO_USD = 22_000_000_000;
 export const EVAL_CEILING_NANO_USD = 1_000_000_000; // subset of $22
 export const CALL_RESERVE_NANO_USD = 450_000_000;
 const RETIRES_AT_MS = Date.parse("2027-01-14T00:00:00.000Z");
 const MAX_INPUT_TOKENS = 1_047_576;
-const REQUEST_MODELS = ["gpt-4.1-mini", "gpt-4.1-mini-2025-04-14"] as const;
-const RETURNED_MODELS = new Set<string>(REQUEST_MODELS);
+const REQUEST_MODELS = [
+  "gpt-4.1-mini",
+  "gpt-4.1-mini-2025-04-14",
+  "gpt-6-luna",
+] as const;
+type RequestModel = (typeof REQUEST_MODELS)[number];
+
+function revisionFor(model: RequestModel) {
+  return model === "gpt-6-luna" ? LUNA_RATE_REVISION : RATE_REVISION;
+}
+function configuredModel(workload: Workload, now = Date.now()): RequestModel {
+  const model =
+    workload === "worksheet"
+      ? (process.env.OPENAI_WORKSHEET_MODEL ??
+        process.env.OPENAI_LESSON_MODEL ??
+        "gpt-4.1-mini")
+      : (process.env.OPENAI_LESSON_MODEL ?? "gpt-4.1-mini");
+  if (
+    !REQUEST_MODELS.includes(model as RequestModel) ||
+    (model !== "gpt-6-luna" && now >= RETIRES_AT_MS)
+  )
+    unavailable();
+  return model as RequestModel;
+}
+// Luna reserves the maximum regional/long-context cache-write rate for all input
+// tokens. This is intentionally a ceiling, not a claim about the actual invoice.
+function meteredCost(
+  model: RequestModel,
+  input: number,
+  cached: number,
+  output: number,
+) {
+  return integer(
+    model === "gpt-6-luna"
+      ? input * 275 + output * 825
+      : (input - cached) * 400 + cached * 100 + output * 1600,
+  );
+}
+function compatibleResponseModel(
+  model: unknown,
+  plan: SpendPlan,
+): model is RequestModel {
+  return (
+    REQUEST_MODELS.includes(model as RequestModel) &&
+    revisionFor(model as RequestModel) === plan.rateRevision
+  );
+}
 const sha256 = (value: string) =>
   createHash("sha256").update(value).digest("hex");
 const amount = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
@@ -45,7 +92,7 @@ const budgetSchema = z.object({
   auditRef: z.string().min(1).max(160), // opaque review ID, no credentials
   auditedAt: stamp,
   providerHardLimitNanoUsd: z.literal(25_000_000_000),
-  rateRevision: z.literal(RATE_REVISION),
+  rateRevision: z.enum(RATE_REVISIONS),
   ceiling: z.literal(CEILING_NANO_USD),
   evaluationCeiling: z.literal(EVAL_CEILING_NANO_USD),
   known: amount,
@@ -73,7 +120,7 @@ const attemptSchema = z.object({
   schemaVersion: z.literal(1),
   projectId: z.string(),
   epochId: z.string(),
-  rateRevision: z.literal(RATE_REVISION),
+  rateRevision: z.enum(RATE_REVISIONS),
   workload: z.enum(["lesson", "worksheet"]),
   purpose: z.enum(["product", "evaluation"]),
   requestModel: z.enum(REQUEST_MODELS),
@@ -97,7 +144,7 @@ type Attempt = z.infer<typeof attemptSchema>;
 export interface SpendPlan {
   projectId: string;
   epochId: string;
-  rateRevision: typeof RATE_REVISION;
+  rateRevision: (typeof RATE_REVISIONS)[number];
   workload: Workload;
   purpose: Purpose;
   requestModel: (typeof REQUEST_MODELS)[number];
@@ -152,12 +199,8 @@ function readAttempt(value: unknown): Attempt {
   if (!parsed.success) unavailable();
   return parsed.data;
 }
-function config(now = Date.now()) {
-  if (
-    process.env.AI_PROVIDER !== "OPENAI" ||
-    !process.env.OPENAI_API_KEY ||
-    now >= RETIRES_AT_MS
-  )
+function config() {
+  if (process.env.AI_PROVIDER !== "OPENAI" || !process.env.OPENAI_API_KEY)
     unavailable();
   const projectId = process.env.OPENAI_PROJECT_ID ?? "";
   const epochId = process.env.OPENAI_BUDGET_EPOCH ?? "";
@@ -174,21 +217,12 @@ export function createSpendPlan(
   purpose: Purpose = "product",
 ): SpendPlan {
   const { projectId, epochId } = config();
-  const model =
-    workload === "worksheet"
-      ? (process.env.OPENAI_WORKSHEET_MODEL ??
-        process.env.OPENAI_LESSON_MODEL ??
-        "gpt-4.1-mini")
-      : (process.env.OPENAI_LESSON_MODEL ?? "gpt-4.1-mini");
-  if (
-    !REQUEST_MODELS.includes(model as (typeof REQUEST_MODELS)[number]) ||
-    !digest.safeParse(payloadHash).success
-  )
-    unavailable();
+  const model = configuredModel(workload);
+  if (!digest.safeParse(payloadHash).success) unavailable();
   return {
     projectId,
     epochId,
-    rateRevision: RATE_REVISION,
+    rateRevision: revisionFor(model),
     workload,
     purpose,
     requestModel: model as (typeof REQUEST_MODELS)[number],
@@ -204,7 +238,9 @@ function assertPlanActive(plan: SpendPlan, budget: Budget) {
     active.epochId !== plan.epochId ||
     budget.projectId !== plan.projectId ||
     budget.epochId !== plan.epochId ||
-    plan.rateRevision !== RATE_REVISION ||
+    plan.rateRevision !== revisionFor(plan.requestModel) ||
+    budget.rateRevision !== plan.rateRevision ||
+    configuredModel(plan.workload) !== plan.requestModel ||
     !REQUEST_MODELS.includes(plan.requestModel) ||
     plan.maxOutputTokens !== (plan.workload === "lesson" ? 8_000 : 16_000)
   )
@@ -383,7 +419,12 @@ export function measuredReceipt(
       "input_tokens_details",
       "output_tokens_details",
     ]) ||
-    !onlyKeys(usage?.input_tokens_details, ["cached_tokens"]) ||
+    !onlyKeys(
+      usage?.input_tokens_details,
+      plan.requestModel === "gpt-6-luna"
+        ? ["cached_tokens", "cache_write_tokens"]
+        : ["cached_tokens"],
+    ) ||
     !onlyKeys(usage?.output_tokens_details, ["reasoning_tokens"])
   )
     throw new AiSpendError("ai-accounting-pending");
@@ -395,7 +436,7 @@ export function measuredReceipt(
     usage?.output_tokens_details?.reasoning_tokens ?? 0,
   );
   if (
-    !RETURNED_MODELS.has(String(raw.model)) ||
+    !compatibleResponseModel(raw.model, plan) ||
     raw.service_tier !== "default" ||
     input > MAX_INPUT_TOKENS ||
     output > plan.maxOutputTokens ||
@@ -404,8 +445,7 @@ export function measuredReceipt(
     reasoning > output
   )
     throw new AiSpendError("ai-accounting-pending");
-  // Exact nanoUSD/token: .40/1M => 400; .10/1M => 100; 1.60/1M => 1600.
-  const cost = integer((input - cached) * 400 + cached * 100 + output * 1_600);
+  const cost = meteredCost(plan.requestModel, input, cached, output);
   if (cost > CALL_RESERVE_NANO_USD)
     throw new AiSpendError("ai-accounting-pending");
   return receiptSchema.parse({
@@ -431,11 +471,13 @@ export async function settle(
     filtered.cachedInputTokens > filtered.inputTokens ||
     filtered.inputTokens > MAX_INPUT_TOKENS ||
     filtered.outputTokens > grant.handle.plan.maxOutputTokens ||
+    !compatibleResponseModel(filtered.model, grant.handle.plan) ||
     filtered.cost !==
-      integer(
-        (filtered.inputTokens - filtered.cachedInputTokens) * 400 +
-          filtered.cachedInputTokens * 100 +
-          filtered.outputTokens * 1_600,
+      meteredCost(
+        grant.handle.plan.requestModel,
+        filtered.inputTokens,
+        filtered.cachedInputTokens,
+        filtered.outputTokens,
       ) ||
     filtered.cost > CALL_RESERVE_NANO_USD
   )

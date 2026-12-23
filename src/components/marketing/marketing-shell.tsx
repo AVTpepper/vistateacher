@@ -87,7 +87,7 @@ export function MarketingHeader({ signedIn = false }: { signedIn?: boolean }) {
               className="hidden min-[420px]:inline-flex"
               size="sm"
             >
-              <Link href={SIGNED_IN_HOME}>Community feed</Link>
+              <Link href={SIGNED_IN_HOME}>Dashboard</Link>
             </Button>
           ) : (
             <>
@@ -177,7 +177,7 @@ export function MarketingHeader({ signedIn = false }: { signedIn?: boolean }) {
                 onClick={() => setMenuOpen(false)}
                 tabIndex={menuOpen ? 0 : -1}
               >
-                Community feed
+                Dashboard
               </Link>
             </Button>
           ) : (

@@ -47,7 +47,7 @@ async function signIn(page: Page, email: string) {
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill("VistaTeacher1!");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(/\/app$/, { timeout: 30000 });
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 30000 });
 }
 async function api(page: Page, path: string, method = "GET", body?: unknown) {
   return page.evaluate(
@@ -121,9 +121,11 @@ test("teachers create, edit, recover, download, restore and delete a worksheet",
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await signIn(page, teacher.email);
-  await page
-    .getByRole("link", { name: "Create a worksheet", exact: true })
-    .click();
+  const createWorksheet = page
+    .getByRole("navigation", { name: "Dashboard quick actions" })
+    .getByRole("link", { name: /^Create a worksheet/ });
+  await expect(createWorksheet).toHaveAttribute("href", "/worksheets/new");
+  await createWorksheet.click();
   await expect(
     page.getByRole("heading", { name: "Create worksheet", exact: true }),
   ).toBeVisible();

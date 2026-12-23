@@ -49,6 +49,9 @@ export function prepareResponse(
   const policy = createSpendPlan(workload, "0".repeat(64), purpose);
   const body = {
     model: policy.requestModel,
+    ...(policy.requestModel === "gpt-6-luna"
+      ? { reasoning: { effort: "none" } }
+      : {}),
     instructions: input.instructions,
     input: input.input,
     text: { format: input.format },
@@ -107,7 +110,12 @@ function verifiedBody(
   if (
     Buffer.byteLength(prepared.json, "utf8") > MAX_SERIALIZED_BYTES ||
     keys !==
-      "input,instructions,max_output_tokens,model,service_tier,store,stream,text" ||
+      (spend.plan.requestModel === "gpt-6-luna"
+        ? "input,instructions,max_output_tokens,model,reasoning,service_tier,store,stream,text"
+        : "input,instructions,max_output_tokens,model,service_tier,store,stream,text") ||
+    (spend.plan.requestModel === "gpt-6-luna" &&
+      (body.reasoning?.effort !== "none" ||
+        Object.keys(body.reasoning).join(",") !== "effort")) ||
     typeof body.instructions !== "string" ||
     typeof body.input !== "string" ||
     body.model !== spend.plan.requestModel ||

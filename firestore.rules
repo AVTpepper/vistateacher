@@ -36,7 +36,10 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if true;
+      // Legacy documents containing an activity timestamp are never public.
+      // The server-rendered public profile remains available.
+      allow get: if !("lastActiveAt" in resource.data);
+      allow list: if false;
       allow create: if false;
       allow update, delete: if false;
     }

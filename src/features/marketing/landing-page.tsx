@@ -16,6 +16,8 @@ import {
   Globe,
 } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
+import classroomPhoto from "../../../public/images/ivan-aleksic-PDRFeeDniCk-unsplash.jpg";
 import { MarketingFlow } from "@/components/marketing/marketing-flow";
 import {
   StoryCarousel,
@@ -27,8 +29,6 @@ import {
   MarketingHeader,
 } from "@/components/marketing/marketing-shell";
 import { Button } from "@/components/ui/button";
-import { UserAvatar } from "@/components/ui/user-avatar";
-import { adminDb } from "@/lib/firebase/admin";
 import { billingPlans } from "@/features/billing/plan-details";
 
 const features: StoryCard[] = [
@@ -60,75 +60,13 @@ const features: StoryCard[] = [
     icon: "sparkles",
     eyebrow: "Make room for teaching",
     tags: ["Draft", "Refine", "Export"],
-    title: "AI lesson builder",
+    title: "AI teaching packs",
     description:
-      "Draft, refine, and export lesson plans you can adapt to your learners and classroom goals.",
+      "Create and refine lesson plans, matching worksheets, answer keys and editable PowerPoint slides in one teaching pack.",
   },
 ];
 
-interface HeroParticipant {
-  uid: string;
-  displayName: string;
-  photoURL: string | null;
-}
-
-function roundDownRegisteredUsers(count: number): number {
-  if (count < 10) return count;
-
-  const digits = Math.floor(Math.log10(count)) + 1;
-  const precision = Math.max(0, digits - 2);
-  const factor = 10 ** precision;
-
-  return Math.floor(count / factor) * factor;
-}
-
-function formatRegisteredUsers(count: number): string {
-  return new Intl.NumberFormat("en-US").format(roundDownRegisteredUsers(count));
-}
-
-async function getRegisteredUserCount(): Promise<number> {
-  const snapshot = await adminDb().collection("users").count().get();
-
-  return snapshot.data().count;
-}
-
-async function getHeroParticipants(): Promise<HeroParticipant[]> {
-  const snapshot = await adminDb().collection("users").limit(30).get();
-
-  const participants = snapshot.docs
-    .map((document) => {
-      const data = document.data();
-      if (data.status === "suspended" || data.status === "deleted") {
-        return null;
-      }
-
-      const displayName =
-        typeof data.displayName === "string" ? data.displayName.trim() : "";
-      if (!displayName) return null;
-
-      return {
-        uid: typeof data.uid === "string" ? data.uid : document.id,
-        displayName,
-        photoURL: typeof data.photoURL === "string" ? data.photoURL : null,
-      } satisfies HeroParticipant;
-    })
-    .filter((participant) => participant !== null);
-
-  const withPhotos = participants.filter((participant) => participant.photoURL);
-  const withoutPhotos = participants.filter(
-    (participant) => !participant.photoURL,
-  );
-
-  return [...withPhotos, ...withoutPhotos].slice(0, 5);
-}
-
-export async function LandingPage() {
-  const [registeredUsers, heroParticipants] = await Promise.all([
-    getRegisteredUserCount(),
-    getHeroParticipants(),
-  ]);
-  const registeredUsersLabel = formatRegisteredUsers(registeredUsers);
-
+export function LandingPage() {
   return (
     <MarketingFlow className="bg-background min-h-screen overflow-x-clip">
       <MarketingHeader />
@@ -167,23 +105,13 @@ export async function LandingPage() {
                 <Link href="/sign-in">Sign in</Link>
               </Button>
             </div>
-            <div className="text-muted-foreground mt-8 flex items-center justify-center gap-3 text-sm">
-              <div className="flex -space-x-2">
-                {heroParticipants.map((participant) => (
-                  <UserAvatar
-                    key={participant.uid}
-                    name={participant.displayName}
-                    photoURL={participant.photoURL}
-                    className="border-background h-8 w-8 shrink-0 rounded-full border-2 object-cover text-[11px] shadow-sm"
-                  />
-                ))}
-              </div>
-              <span>
-                Joined by{" "}
-                <strong className="text-foreground">
-                  {registeredUsersLabel}
-                </strong>{" "}
-                teachers
+            <div className="mx-auto mt-8 max-w-md text-sm leading-6">
+              <strong className="text-foreground block">
+                Be a founding teacher.
+              </strong>
+              <span className="text-muted-foreground">
+                Share a resource, meet another educator and help shape
+                VistaTeacher.
               </span>
             </div>
             <p className="mt-6">
@@ -201,9 +129,10 @@ export async function LandingPage() {
           </div>
           <div className="relative mx-auto max-w-5xl px-4 pb-14 sm:px-6 sm:pb-20">
             <div className="surface-card overflow-hidden rounded-2xl shadow-lg ring-1 ring-black/5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/ivan-aleksic-PDRFeeDniCk-unsplash.jpg"
+              <Image
+                src={classroomPhoto}
+                sizes="(max-width: 640px) 100vw, 1024px"
+                unoptimized
                 alt="A bright, active classroom"
                 className="h-52 w-full object-cover sm:h-72 md:h-80"
               />
@@ -547,9 +476,8 @@ export async function LandingPage() {
               Ready to find your people?
             </h2>
             <p className="mx-auto mb-8 max-w-2xl text-base leading-relaxed text-white/80 sm:text-lg">
-              Join {registeredUsersLabel} registered teachers already
-              connecting, sharing resources, and building stronger classrooms
-              together.
+              Join the founding community of educators connecting, sharing
+              resources, and building stronger classrooms together.
             </p>
             <Button asChild size="lg" variant="accent">
               <Link href="/sign-up">
@@ -585,11 +513,6 @@ function Plan({
           : "surface-card surface-card-interactive p-8 sm:row-span-5 sm:grid sm:grid-rows-subgrid"
       }
     >
-      {featured && (
-        <span className="bg-accent text-accent-foreground absolute top-4 right-4 rounded-full px-2.5 py-1 text-xs font-bold shadow-sm">
-          Most popular
-        </span>
-      )}
       <h3 className="font-serif text-2xl tracking-tight">{name}</h3>
       <p
         className={

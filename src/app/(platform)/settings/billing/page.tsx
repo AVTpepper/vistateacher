@@ -13,7 +13,7 @@ import {
 import { resolveStripeMode } from "@/lib/billing/stripe-mode";
 import { checkoutSessionIdSchema } from "@/schemas/billing";
 
-export const metadata: Metadata = { title: "Plan and billing" };
+export const metadata: Metadata = { title: "Plan & billing" };
 
 export default async function BillingSettingsPage({
   searchParams,

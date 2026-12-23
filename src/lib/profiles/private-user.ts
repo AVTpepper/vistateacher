@@ -165,6 +165,16 @@ export function planPrivateUserRepair(
   const safeSettings: PrivateSettings = {
     contactDetails: safeContact,
     privacySettings: {
+      ...(has(privacy, "shareOnlineStatus")
+        ? {
+            shareOnlineStatus: preference(
+              privacy,
+              "privacySettings",
+              "shareOnlineStatus",
+              false,
+            ),
+          }
+        : {}),
       shareContactInfo: preference(
         privacy,
         "privacySettings",
@@ -334,6 +344,12 @@ export async function savePrivateSettings(
         if (!map(storedParent) || storedParent[key] !== value)
           fields[`${parentName}.${key}`] = value;
       }
+    if (
+      settings.privacySettings.shareOnlineStatus === false &&
+      has(raw!, "lastActiveAt")
+    ) {
+      fields.lastActiveAt = FieldValue.delete();
+    }
     if (!Object.keys(fields).length) return;
     fields.updatedAt = now;
     transaction.update(privateRef, fields);

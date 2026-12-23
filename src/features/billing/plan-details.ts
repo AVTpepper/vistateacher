@@ -23,6 +23,7 @@ export const billingPlans = [
       "Share and download community resources",
       PLAN_COPY.communityLessons,
       PLAN_COPY.communityExports,
+      "Private teaching packs, editable slides and PowerPoint exports",
     ],
   },
   {
@@ -34,7 +35,9 @@ export const billingPlans = [
     features: [
       "Everything in Community",
       PLAN_COPY.plusGenerations,
-      "Full analytics",
+      "Monthly analytics check-ins (history grows as you use your dashboard)",
+      "Custom profile covers",
+      "Opt-in online status viewing",
     ],
   },
 ] as const satisfies readonly BillingPlanDetails[];

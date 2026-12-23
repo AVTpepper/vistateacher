@@ -2,16 +2,18 @@ import { describe, expect, it } from "vitest";
 import { authenticationDestination } from "./destination";
 
 describe("authentication destinations", () => {
-  it("lands in the community and rejects an external return URL", () => {
-    expect(authenticationDestination("/app", null, null)).toBe("/app");
+  it("lands on the dashboard and rejects an external return URL", () => {
+    expect(authenticationDestination("/dashboard", null, null)).toBe(
+      "/dashboard",
+    );
     expect(
-      authenticationDestination("/app", "https://evil.example", null),
-    ).toBe("/app");
+      authenticationDestination("/dashboard", "https://evil.example", null),
+    ).toBe("/dashboard");
   });
 
   it("restores a teaching material permalink ahead of a paid-plan intent", () => {
     expect(
-      authenticationDestination("/app", "/lessons/abc?review=1", {
+      authenticationDestination("/dashboard", "/lessons/abc?review=1", {
         plan: "plus",
         interval: "year",
       }),
@@ -20,7 +22,7 @@ describe("authentication destinations", () => {
 
   it("continues paid-plan setup when no return destination was requested", () => {
     expect(
-      authenticationDestination("/app", null, {
+      authenticationDestination("/dashboard", null, {
         plan: "plus",
         interval: "year",
       }),

@@ -36,7 +36,7 @@ export function DashboardCharts({
 }) {
   const growth = series.followerGrowth.map((point, index) => ({
     period: point.period,
-    followers: point.value,
+    connections: point.value,
     views: series.profileViewTrend[index]?.value ?? 0,
   }));
   const activity = series.resourceDownloads.map((point, index) => ({
@@ -51,7 +51,7 @@ export function DashboardCharts({
         <div className="mb-3">
           <h3 className="text-sm font-bold">Audience growth</h3>
           <p className="text-muted-foreground text-xs">
-            Followers and profile views by period
+            Connections and recorded profile views at monthly check-ins
           </p>
         </div>
         {growth.length ? (
@@ -72,7 +72,7 @@ export function DashboardCharts({
                 <Tooltip contentStyle={tooltipStyle} />
                 <Line
                   type="monotone"
-                  dataKey="followers"
+                  dataKey="connections"
                   stroke="var(--primary)"
                   strokeWidth={2.5}
                   dot={false}
@@ -88,14 +88,14 @@ export function DashboardCharts({
             </ResponsiveContainer>
           </div>
         ) : (
-          <EmptyChart label="Audience trends will appear as your profile grows." />
+          <EmptyChart label="Verified monthly observations will appear here." />
         )}
       </div>
       <div className="max-w-full min-w-0">
         <div className="mb-3">
           <h3 className="text-sm font-bold">Content activity</h3>
           <p className="text-muted-foreground text-xs">
-            Resource downloads and engagement
+            Recorded download and engagement totals at monthly check-ins
           </p>
         </div>
         {activity.length ? (
@@ -131,7 +131,7 @@ export function DashboardCharts({
             </ResponsiveContainer>
           </div>
         ) : (
-          <EmptyChart label="Content trends will appear after people engage." />
+          <EmptyChart label="Verified monthly observations will appear here." />
         )}
       </div>
     </div>

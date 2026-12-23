@@ -24,7 +24,10 @@ import {
   listResources,
   type ResourceSummary,
 } from "@/lib/resources/server";
-import { userAnalyticsAggregateSchema } from "@/schemas/dashboard";
+import {
+  userAnalyticsAggregateSchema,
+  type VerifiedAnalyticsSnapshot,
+} from "@/schemas/dashboard";
 import { profileDocumentSchema } from "@/schemas/profile";
 import type {
   Plan,
@@ -49,6 +52,7 @@ export interface DashboardActionItem {
   kind:
     | "resource-draft"
     | "lesson-draft"
+    | "worksheet-draft"
     | "notification"
     | "resource-tip"
     | "profile-tip"
@@ -186,10 +190,21 @@ async function getDashboardActionItems(
   uid: string,
 ): Promise<DashboardActionItem[]> {
   const db = adminDb();
-  const [resourceDrafts, lessons, unreadCount, ownedResources] =
+  const [resourceDrafts, lessons, worksheets, unreadCount, ownedResources] =
     await Promise.all([
       listIncompleteResources(uid),
-      db.collection("lessons").where("ownerId", "==", uid).limit(100).get(),
+      db
+        .collection("lessons")
+        .where("ownerId", "==", uid)
+        .orderBy("updatedAt", "desc")
+        .limit(15)
+        .get(),
+      db
+        .collection("worksheets")
+        .where("ownerId", "==", uid)
+        .orderBy("updatedAt", "desc")
+        .limit(5)
+        .get(),
       getUnreadNotificationCount(uid),
       listOwnedResources(uid),
     ]);
@@ -218,6 +233,17 @@ async function getDashboardActionItems(
         href: `/ai-lessons?lesson=${encodeURIComponent(lesson.id)}`,
       });
     });
+  for (const worksheet of worksheets.docs
+    .filter((doc) => Boolean(doc.data().content))
+    .slice(0, 2)) {
+    items.push({
+      id: `worksheet_${worksheet.id}`,
+      kind: "worksheet-draft",
+      title: `Continue “${String(worksheet.data().content?.title ?? "worksheet")}”`,
+      detail: "Review the worksheet and matching answer key.",
+      href: `/worksheets/${encodeURIComponent(worksheet.id)}`,
+    });
+  }
   if (unreadCount > 0)
     items.push({
       id: "unread_notifications",
@@ -286,6 +312,58 @@ export async function getDashboardData(
     getForumPage(uid, role, { categoryId: "", query: "", cursor: undefined }),
     getDashboardActionItems(uid),
   ]);
+  // At most one durable observation per UTC month, captured on an active Plus
+  // dashboard visit from current server-derived counters. No scheduled job,
+  // no fabricated months, and no new queries for each underlying metric.
+  if (
+    plan === "plus" &&
+    profile.status === "active" &&
+    analyticsSnapshot.data()?.demoData !== true &&
+    !aggregate.verifiedMonthlySnapshots?.some(
+      (snapshot) => snapshot.period === monthKey(now),
+    )
+  ) {
+    const observation: VerifiedAnalyticsSnapshot = {
+      period: monthKey(now),
+      connections: profile.connectionCount,
+      profileViews: aggregate.profileViews,
+      downloads: aggregate.resourceDownloadsTotal,
+      engagements: aggregate.postEngagements,
+    };
+    try {
+      aggregate.verifiedMonthlySnapshots = await db.runTransaction(
+        async (transaction) => {
+          const ref = db.doc(`userAnalytics/${uid}`);
+          const user = await transaction.get(db.doc(`users/${uid}`));
+          const latest = await transaction.get(ref);
+          if (
+            !user.exists ||
+            user.data()?.status !== "active" ||
+            latest.data()?.demoData === true
+          )
+            return [];
+          const existing =
+            userAnalyticsAggregateSchema.parse(latest.data() ?? {})
+              .verifiedMonthlySnapshots ?? [];
+          if (
+            existing.some((snapshot) => snapshot.period === observation.period)
+          )
+            return existing;
+          const next = [...existing, observation]
+            .sort((a, b) => a.period.localeCompare(b.period))
+            .slice(-24);
+          transaction.set(
+            ref,
+            { verifiedMonthlySnapshots: next },
+            { merge: true },
+          );
+          return next;
+        },
+      );
+    } catch {
+      // Analytics is optional; a write failure must not block lesson access.
+    }
+  }
   const recommendedResources = resources
     .filter((resource) => resource.author.uid !== uid)
     .sort(

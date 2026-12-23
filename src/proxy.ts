@@ -24,6 +24,8 @@ export const config = {
     "/notifications/:path*",
     "/resources/:path*",
     "/ai-lessons/:path*",
+    "/worksheets/:path*",
+    "/lessons/:path*",
     "/profile/:path*",
     "/settings/:path*",
     "/support/:path*",

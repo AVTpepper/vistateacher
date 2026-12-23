@@ -16,6 +16,7 @@ interface FakeTransaction {
   update(ref: FakeRef, value: Record<string, unknown>): void;
 }
 interface BudgetFixture {
+  rateRevision: string;
   known: number;
   held: number;
   uncertain: number;
@@ -107,6 +108,7 @@ vi.mock("openai", () => ({
 import {
   AiSpendError,
   RATE_REVISION,
+  LUNA_RATE_REVISION,
   BUDGET_PATH,
   CEILING_NANO_USD,
   EVAL_CEILING_NANO_USD,
@@ -279,6 +281,23 @@ describe("global pilot money ledger", () => {
     expect(() => prepare()).toThrow(AiSpendError);
     expect(sdk.create).not.toHaveBeenCalled();
   });
+  it("requires a separate audited Luna revision and preserves the existing cap", async () => {
+    vi.stubEnv("OPENAI_LESSON_MODEL", "gpt-6-luna");
+    vi.setSystemTime(new Date("2027-01-15T00:00:00Z"));
+    await expect(context()).rejects.toMatchObject({ code: "ai-unavailable" });
+    budget().rateRevision = LUNA_RATE_REVISION;
+    const first = await context();
+    expect(budget().held).toBe(CALL_RESERVE_NANO_USD);
+    sdk.create.mockResolvedValue(response({ model: "gpt-6-luna" }));
+    await meteredResponse(first);
+    expect(sdk.create.mock.calls[0][0]).toMatchObject({
+      reasoning: { effort: "none" },
+      store: false,
+    });
+    expect(budget().known).toBe(275 * 1000 + 825 * 100);
+    expect(budget().held).toBe(0);
+  });
+
   it("grants dispatch once and never replays after a lost commit acknowledgement", async () => {
     const first = await context();
     fake.loseAck();
