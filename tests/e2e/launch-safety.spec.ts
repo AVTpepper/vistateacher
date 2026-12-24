@@ -67,6 +67,8 @@ async function account(
     password: "VistaTeacher1!",
     displayName,
   });
+  if (options.admin)
+    await auth.setCustomUserClaims(uid, { role: "platform_admin" });
   const privateData = options.legacyPrivate
     ? {
         email,

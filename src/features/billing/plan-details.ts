@@ -6,6 +6,7 @@ export interface BillingPlanDetails {
   price: string;
   priceSuffix: string;
   note: string;
+  example: string;
   features: readonly string[];
 }
 
@@ -13,6 +14,7 @@ export const billingPlans = [
   {
     id: "free",
     name: "Community",
+    example: PLAN_COPY.communityExample,
     price: "$0",
     priceSuffix: " membership",
     note: `${PLAN_COPY.communityPromise} No payment method required.`,
@@ -29,15 +31,16 @@ export const billingPlans = [
   {
     id: "plus",
     name: "Plus",
+    example: PLAN_COPY.plusExample,
     price: PLUS_PRICING.month.label,
     priceSuffix: " / month",
     note: `${PLAN_COPY.plusPromise} ${PLUS_PRICING.year.label} when billed yearly (save $${PLUS_YEARLY_SAVING}).`,
     features: [
       "Everything in Community",
       PLAN_COPY.plusGenerations,
-      "Monthly analytics check-ins (history grows as you use your dashboard)",
+      "Monthly trends for connections, views, downloads and engagement",
       "Custom profile covers",
-      "Opt-in online status viewing",
+      "See when educators who opt in are online",
     ],
   },
 ] as const satisfies readonly BillingPlanDetails[];

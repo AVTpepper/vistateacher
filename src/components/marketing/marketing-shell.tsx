@@ -2,12 +2,39 @@
 
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { SIGNED_IN_HOME } from "@/lib/auth/policy";
+import { hrefWithReturnTo } from "@/lib/auth/return-to";
+import { parsePlanIntent, planIntentHref } from "@/lib/billing/plan-intent";
 
-export function MarketingHeader({ signedIn = false }: { signedIn?: boolean }) {
+export function AuthHeader() {
+  const params = useSearchParams();
+  const intent = parsePlanIntent(
+    params.get("plan") ?? undefined,
+    params.get("interval") ?? undefined,
+  );
+  const authHref = (path: string) =>
+    hrefWithReturnTo(planIntentHref(path, intent), params.get("returnTo"));
+  return (
+    <MarketingHeader
+      signInHref={authHref("/sign-in")}
+      signUpHref={authHref("/sign-up")}
+    />
+  );
+}
+
+export function MarketingHeader({
+  signedIn = false,
+  signInHref = "/sign-in",
+  signUpHref = "/sign-up",
+}: {
+  signedIn?: boolean;
+  signInHref?: string;
+  signUpHref?: string;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -97,7 +124,7 @@ export function MarketingHeader({ signedIn = false }: { signedIn?: boolean }) {
                 size="sm"
                 variant="ghost"
               >
-                <Link href="/sign-in">Sign in</Link>
+                <Link href={signInHref}>Sign in</Link>
               </Button>
               <Button
                 asChild
@@ -105,7 +132,7 @@ export function MarketingHeader({ signedIn = false }: { signedIn?: boolean }) {
                 size="sm"
                 variant="accent"
               >
-                <Link href="/sign-up">Create account</Link>
+                <Link href={signUpHref}>Create account</Link>
               </Button>
             </>
           )}
@@ -189,7 +216,7 @@ export function MarketingHeader({ signedIn = false }: { signedIn?: boolean }) {
                 variant="outline"
               >
                 <Link
-                  href="/sign-in"
+                  href={signInHref}
                   onClick={() => setMenuOpen(false)}
                   tabIndex={menuOpen ? 0 : -1}
                 >
@@ -203,7 +230,7 @@ export function MarketingHeader({ signedIn = false }: { signedIn?: boolean }) {
                 variant="accent"
               >
                 <Link
-                  href="/sign-up"
+                  href={signUpHref}
                   onClick={() => setMenuOpen(false)}
                   tabIndex={menuOpen ? 0 : -1}
                 >

@@ -75,14 +75,14 @@ export function DashboardCharts({
                   dataKey="connections"
                   stroke="var(--primary)"
                   strokeWidth={2.5}
-                  dot={false}
+                  dot={growth.length === 1}
                 />
                 <Line
                   type="monotone"
                   dataKey="views"
                   stroke="var(--accent)"
                   strokeWidth={2.5}
-                  dot={false}
+                  dot={growth.length === 1}
                 />
               </LineChart>
             </ResponsiveContainer>

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { hrefWithReturnTo } from "@/lib/auth/return-to";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { FollowButton } from "@/features/network/follow-button";
@@ -39,6 +40,10 @@ export function ProfileView({
   viewer: { uid: string; displayName: string; photoURL: string | null };
 }) {
   const { profile } = data;
+  const signInHref = hrefWithReturnTo(
+    "/sign-in",
+    "/profile/" + encodeURIComponent(profile.uid),
+  );
   const coverTheme = coverThemeById(resolveCoverTheme(profile.coverTheme));
   const location = [profile.city, profile.country].filter(Boolean).join(", ");
   const stats = [
@@ -130,13 +135,13 @@ export function ProfileView({
                 ) : data.connectionStatus === null ? (
                   <>
                     <Button asChild size="sm">
-                      <Link href="/sign-in">
+                      <Link href={signInHref}>
                         <UserPlus aria-hidden="true" />
                         Sign in to connect
                       </Link>
                     </Button>
                     <Button asChild size="sm" variant="outline">
-                      <Link href="/sign-in">
+                      <Link href={signInHref}>
                         <MessageCircle aria-hidden="true" />
                         Sign in to message
                       </Link>

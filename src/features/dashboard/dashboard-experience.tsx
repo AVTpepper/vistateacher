@@ -15,7 +15,6 @@ import {
   Sparkles,
   Star,
   TrendingUp,
-  Users,
   WandSparkles,
 } from "lucide-react";
 import Link from "next/link";
@@ -56,12 +55,14 @@ function QuotaRow({ quota }: { quota: DashboardQuota }) {
               : `${quota.used} / ${quota.limit}`}
         </span>
       </div>
-      <div className="bg-muted mt-2 h-1.5 overflow-hidden rounded-full">
-        <div
-          className={`h-full rounded-full ${plusOnly ? "bg-accent/40" : percentage >= 90 ? "bg-accent" : "bg-primary"}`}
-          style={{ width: unlimited ? "100%" : `${percentage}%` }}
-        />
-      </div>
+      {!unlimited && (
+        <div className="bg-muted mt-2 h-1.5 overflow-hidden rounded-full">
+          <div
+            className={`h-full rounded-full ${plusOnly ? "bg-accent/40" : percentage >= 90 ? "bg-accent" : "bg-primary"}`}
+            style={{ width: `${percentage}%` }}
+          />
+        </div>
+      )}
     </Link>
   );
 }
@@ -100,6 +101,9 @@ export function DashboardExperience({
   dashboard: DashboardData;
 }) {
   const summary = dashboard.analytics.summary;
+  const allowance = dashboard.quotas.find(
+    (quota) => quota.label === "AI actions",
+  );
   const insight = dashboard.recommendations.resources[0]
     ? `${dashboard.recommendations.resources[0].title} matches your teaching interests.`
     : dashboard.recommendations.discussions[0]
@@ -172,6 +176,26 @@ export function DashboardExperience({
               {insight}
             </p>
           </div>
+          {allowance?.limit != null && (
+            <Link
+              href="/settings/billing"
+              className="rounded-xl border border-white/25 px-4 py-3 text-sm hover:bg-white/10"
+            >
+              <span className="block font-bold">
+                {Math.max(allowance.limit - allowance.used, 0)} of{" "}
+                {allowance.limit} AI actions left
+              </span>
+              <span className="text-xs text-white/85">
+                Resets{" "}
+                {new Intl.DateTimeFormat("en", {
+                  month: "short",
+                  day: "numeric",
+                  timeZone: "UTC",
+                }).format(new Date(dashboard.resetsAt))}{" "}
+                at 00:00 UTC
+              </span>
+            </Link>
+          )}
         </div>
       </section>
 
@@ -202,10 +226,10 @@ export function DashboardExperience({
             tone: "text-success bg-success/10",
           },
           {
-            href: "/network?view=suggestions",
-            label: "Grow your network",
-            detail: "Relevant connections",
-            icon: Users,
+            href: "/forum/new",
+            label: "Start a discussion",
+            detail: "Ask fellow educators",
+            icon: MessageCircle,
             tone: "text-violet bg-violet/10",
           },
         ].map((action) => {
@@ -277,6 +301,51 @@ export function DashboardExperience({
           </div>
         </section>
       )}
+
+      <section className="surface-card max-w-full min-w-0 p-4 sm:p-5">
+        <SectionHeading
+          title="Recent community posts"
+          href="/app"
+          action="Full feed"
+        />
+        <div className="grid gap-4 md:grid-cols-3">
+          {dashboard.recommendations.posts.length ? (
+            dashboard.recommendations.posts.map((post) => (
+              <Link
+                key={post.id}
+                href={`/post/${post.id}`}
+                className="bg-muted/35 hover:border-primary/20 max-w-full min-w-0 rounded-lg border p-4"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <UserAvatar
+                    name={post.author.displayName}
+                    photoURL={post.author.photoURL}
+                    className="size-7 rounded-full text-[9px]"
+                  />
+                  <span className="truncate text-xs font-bold">
+                    {post.author.displayName}
+                  </span>
+                </div>
+                <p className="mt-3 line-clamp-3 text-sm leading-6">
+                  {post.content}
+                </p>
+                <div className="text-muted-foreground mt-3 flex gap-3 text-xs">
+                  <span className="flex items-center gap-1">
+                    <Heart className="size-3" />
+                    {post.likeCount}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <MessageCircle className="size-3" />
+                    {post.commentCount}
+                  </span>
+                </div>
+              </Link>
+            ))
+          ) : (
+            <EmptyLine>Follow educators to personalize your feed.</EmptyLine>
+          )}
+        </div>
+      </section>
 
       <section className="surface-card max-w-full min-w-0 p-4 sm:p-5">
         <SectionHeading
@@ -412,51 +481,6 @@ export function DashboardExperience({
         </section>
       </div>
 
-      <section className="surface-card max-w-full min-w-0 p-4 sm:p-5">
-        <SectionHeading
-          title="Posts you might like"
-          href="/app"
-          action="Full feed"
-        />
-        <div className="grid gap-4 md:grid-cols-3">
-          {dashboard.recommendations.posts.length ? (
-            dashboard.recommendations.posts.map((post) => (
-              <Link
-                key={post.id}
-                href={`/post/${post.id}`}
-                className="bg-muted/35 hover:border-primary/20 max-w-full min-w-0 rounded-lg border p-4"
-              >
-                <div className="flex min-w-0 items-center gap-2">
-                  <UserAvatar
-                    name={post.author.displayName}
-                    photoURL={post.author.photoURL}
-                    className="size-7 rounded-full text-[9px]"
-                  />
-                  <span className="truncate text-xs font-bold">
-                    {post.author.displayName}
-                  </span>
-                </div>
-                <p className="mt-3 line-clamp-3 text-sm leading-6">
-                  {post.content}
-                </p>
-                <div className="text-muted-foreground mt-3 flex gap-3 text-xs">
-                  <span className="flex items-center gap-1">
-                    <Heart className="size-3" />
-                    {post.likeCount}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <MessageCircle className="size-3" />
-                    {post.commentCount}
-                  </span>
-                </div>
-              </Link>
-            ))
-          ) : (
-            <EmptyLine>Follow educators to personalize your feed.</EmptyLine>
-          )}
-        </div>
-      </section>
-
       <section aria-labelledby="analytics-heading">
         <div className="mb-3 flex min-w-0 items-end justify-between gap-3">
           <div className="min-w-0">
@@ -464,7 +488,7 @@ export function DashboardExperience({
               Your activity at a glance
             </h2>
             <p className="text-muted-foreground text-xs">
-              Current recorded activity in your account.
+              Your profile, posts, resources and teaching activity.
             </p>
           </div>
           <span
@@ -551,8 +575,8 @@ export function DashboardExperience({
               </span>
               <h3 className="mt-3 text-sm font-bold">Plus analytics</h3>
               <p className="text-muted-foreground mx-auto mt-1 max-w-sm text-xs leading-5">
-                Advanced trends require verified historical data. Your current
-                activity is available above.
+                See how connections, profile views, downloads and engagement
+                change with each monthly Dashboard visit.
               </p>
               <Link
                 href="/settings/billing"

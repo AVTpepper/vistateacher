@@ -72,6 +72,7 @@ export interface DashboardData {
     postCount: number;
   };
   plan: Plan;
+  resetsAt: string;
   subscription: {
     status: SubscriptionStatus;
     currentPeriodEnd: string | null;
@@ -160,11 +161,19 @@ async function getLiveAnalytics(
 ) {
   const db = adminDb();
   const [posts, resources, threads, replies, lessons] = await Promise.all([
-    db.collection("posts").where("authorId", "==", uid).get(),
-    db.collection("resources").where("authorId", "==", uid).get(),
-    db.collection("forumThreads").where("authorId", "==", uid).get(),
-    db.collectionGroup("replies").where("authorId", "==", uid).get(),
-    db.collection("lessons").where("ownerId", "==", uid).get(),
+    db
+      .collection("posts")
+      .where("authorId", "==", uid)
+      .select("likeCount", "commentCount", "shareCount", "bookmarkCount")
+      .get(),
+    db
+      .collection("resources")
+      .where("authorId", "==", uid)
+      .select("downloadCount")
+      .get(),
+    db.collection("forumThreads").where("authorId", "==", uid).count().get(),
+    db.collectionGroup("replies").where("authorId", "==", uid).count().get(),
+    db.collection("lessons").where("ownerId", "==", uid).count().get(),
   ]);
   return {
     ...stored,
@@ -181,13 +190,14 @@ async function getLiveAnalytics(
       (total, document) => total + number(document.data().downloadCount),
       0,
     ),
-    forumContributions: threads.size + replies.size,
-    lessonsGeneratedTotal: lessons.size,
+    forumContributions: threads.data().count + replies.data().count,
+    lessonsGeneratedTotal: lessons.data().count,
   };
 }
 
 async function getDashboardActionItems(
   uid: string,
+  resources: Promise<ResourceSummary[]>,
 ): Promise<DashboardActionItem[]> {
   const db = adminDb();
   const [resourceDrafts, lessons, worksheets, unreadCount, ownedResources] =
@@ -206,7 +216,7 @@ async function getDashboardActionItems(
         .limit(5)
         .get(),
       getUnreadNotificationCount(uid),
-      listOwnedResources(uid),
+      resources,
     ]);
   const items: DashboardActionItem[] = resourceDrafts
     .slice(0, 3)
@@ -218,6 +228,7 @@ async function getDashboardActionItems(
         "Add subject, grade level, and a file so educators can find and use it.",
       href: `/resources?complete=${encodeURIComponent(draft.id)}#resource-drafts-heading`,
     }));
+  const planning: Array<DashboardActionItem & { updated: number }> = [];
   lessons.docs
     .filter(
       (lesson) =>
@@ -225,7 +236,8 @@ async function getDashboardActionItems(
     )
     .slice(0, 3)
     .forEach((lesson) => {
-      items.push({
+      planning.push({
+        updated: date(lesson.data().updatedAt)?.getTime() ?? 0,
         id: `lesson_${lesson.id}`,
         kind: "lesson-draft",
         title: `Continue “${String(lesson.data().content?.title ?? "lesson draft")}”`,
@@ -236,7 +248,8 @@ async function getDashboardActionItems(
   for (const worksheet of worksheets.docs
     .filter((doc) => Boolean(doc.data().content))
     .slice(0, 2)) {
-    items.push({
+    planning.push({
+      updated: date(worksheet.data().updatedAt)?.getTime() ?? 0,
       id: `worksheet_${worksheet.id}`,
       kind: "worksheet-draft",
       title: `Continue “${String(worksheet.data().content?.title ?? "worksheet")}”`,
@@ -244,6 +257,9 @@ async function getDashboardActionItems(
       href: `/worksheets/${encodeURIComponent(worksheet.id)}`,
     });
   }
+  items.unshift(
+    ...planning.sort((left, right) => right.updated - left.updated),
+  );
   if (unreadCount > 0)
     items.push({
       id: "unread_notifications",
@@ -295,6 +311,7 @@ export async function getDashboardData(
     analyticsSnapshot.data() ?? {},
   );
 
+  const owned = listOwnedResources(uid);
   const [
     aggregate,
     educators,
@@ -307,10 +324,10 @@ export async function getDashboardData(
     getLiveAnalytics(uid, storedAnalytics),
     getNetworkList(uid, uid, "suggestions"),
     listResources({ query: "", type: "", subject: "", sort: "rating" }),
-    listOwnedResources(uid),
+    owned,
     getFeedPage(uid, "all"),
     getForumPage(uid, role, { categoryId: "", query: "", cursor: undefined }),
-    getDashboardActionItems(uid),
+    getDashboardActionItems(uid, owned),
   ]);
   // At most one durable observation per UTC month, captured on an active Plus
   // dashboard visit from current server-derived counters. No scheduled job,
@@ -372,15 +389,8 @@ export async function getDashboardData(
         rankResource(left, profile.subjects, profile.gradeLevel),
     )
     .slice(0, 3);
-  const posts = feed.posts
-    .filter((post) => !post.ownedByViewer)
-    .sort(
-      (left, right) =>
-        right.likeCount +
-        right.commentCount -
-        (left.likeCount + left.commentCount),
-    )
-    .slice(0, 3);
+  // The feed is newest first. Keep chronological order on the landing page.
+  const posts = feed.posts.filter((post) => !post.ownedByViewer).slice(0, 3);
   const firstName = profile.displayName.trim().split(/\s+/)[0] ?? "Educator";
   const billingAction: DashboardActionItem | null = subscription
     ? subscription.status === "past_due"
@@ -435,6 +445,9 @@ export async function getDashboardData(
       postCount: profile.postCount,
     },
     plan,
+    resetsAt: new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1),
+    ).toISOString(),
     subscription: {
       status: subscription?.status ?? "free",
       currentPeriodEnd: subscription?.currentPeriodEnd?.toISOString() ?? null,
@@ -497,6 +510,7 @@ export async function getDashboardData(
       .slice(0, 4),
     actionItems: [
       ...(billingAction ? [billingAction] : []),
+      ...actionItems,
       ...(!profile.bio
         ? [
             {
@@ -509,7 +523,6 @@ export async function getDashboardData(
             },
           ]
         : []),
-      ...actionItems,
     ],
   };
 }

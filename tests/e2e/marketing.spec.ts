@@ -14,6 +14,15 @@ test("renders the VistaTeacher marketing foundation", async ({ page }) => {
     page.getByRole("link", { name: "Create account" }).first(),
   ).toBeVisible();
   await expect(page).toHaveTitle(/VistaTeacher/);
+  const homepagePlus = page
+    .locator("#pricing")
+    .getByRole("link", { name: "Choose Plus" });
+  await expect(homepagePlus).toHaveAttribute(
+    "href",
+    "/sign-up?plan=plus&interval=month",
+  );
+  await expect(page.getByText("Be a founding teacher.")).toBeVisible();
+  await expect(page.getByText(/20 lessons and 20 worksheets/)).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -45,6 +54,7 @@ test("renders the VistaTeacher marketing foundation", async ({ page }) => {
 
   await plusPlan.getByRole("link", { name: "Choose Plus" }).click();
   await expect(page).toHaveURL(/\/sign-up\?plan=plus&interval=month$/);
+  await expect(page.getByText("Plus · $9 monthly")).toBeVisible();
   await expect(
     page.getByText(
       "Create your educator account to continue with VistaTeacher Plus.",
@@ -53,6 +63,20 @@ test("renders the VistaTeacher marketing foundation", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: "Sign in", exact: true }).last(),
   ).toHaveAttribute("href", "/sign-in?plan=plus&interval=month");
+});
+
+test("password recovery keeps the requested worksheet and query", async ({
+  page,
+}) => {
+  const destination = encodeURIComponent("/worksheets/new?lesson=example");
+  await page.goto("/sign-in?returnTo=" + destination);
+  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await expect(
+    page.getByRole("link", { name: "Back to sign in" }),
+  ).toHaveAttribute("href", "/sign-in?returnTo=" + destination);
+  await expect(
+    page.locator("header a[href^='/sign-up']").first(),
+  ).toHaveAttribute("href", "/sign-up?returnTo=" + destination);
 });
 
 test("opens the marketing navigation on mobile", async ({ page }) => {
@@ -175,6 +199,29 @@ test("protects the platform shell without a server session", async ({
       page.getByRole("heading", { name: "Welcome back" }),
     ).toBeVisible();
   }
+});
+
+test("keeps sign-in details entered before scripts load", async ({ page }) => {
+  let release!: () => void;
+  const scriptsReady = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/_next/static/**/*.js*", async (route) => {
+    await scriptsReady;
+    await route.continue();
+  });
+  const submit = page.getByRole("button", { name: "Sign in", exact: true });
+  try {
+    await page.goto("/sign-in", { waitUntil: "commit" });
+    await expect(submit).toBeDisabled();
+    await page.getByLabel("Email address").fill("community@vista.local");
+    await page.getByLabel("Password", { exact: true }).fill("VistaTeacher1!");
+  } finally {
+    release();
+  }
+  await expect(submit).toBeEnabled({ timeout: 15_000 });
+  await submit.click();
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 30_000 });
 });
 
 test("exposes accessible account entry and recovery routes", async ({

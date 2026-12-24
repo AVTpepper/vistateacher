@@ -94,8 +94,11 @@ function PlatformShellContent({ account, plan, children }: PlatformShellProps) {
     href === "/app?view=saved"
       ? pathname === "/app" && searchParams.get("view") === "saved"
       : href === "/app"
-        ? pathname === "/app" && searchParams.get("view") !== "saved"
-        : pathname === href || pathname.startsWith(`${href}/`);
+        ? pathname.startsWith("/post/") ||
+          (pathname === "/app" && searchParams.get("view") !== "saved")
+        : (href === "/ai-lessons" && pathname.startsWith("/lessons/")) ||
+          pathname === href ||
+          pathname.startsWith(`${href}/`);
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -486,7 +489,7 @@ function PlatformShellContent({ account, plan, children }: PlatformShellProps) {
                     onClick={() => setUserMenuOpen(false)}
                     className="hover:bg-muted flex min-h-11 items-center px-4 text-sm font-semibold"
                   >
-                    Pricing &amp; Plans
+                    Plan &amp; billing
                   </Link>
                 </DropdownMenu.Item>
                 <DropdownMenu.Item asChild>
@@ -532,6 +535,14 @@ function PlatformShellContent({ account, plan, children }: PlatformShellProps) {
                     className="hover:bg-muted flex min-h-11 items-center px-4 text-sm font-semibold"
                   >
                     Login &amp; security
+                  </Link>
+                </DropdownMenu.Item>
+                <DropdownMenu.Item asChild>
+                  <Link
+                    href="/support"
+                    className="hover:bg-muted flex min-h-11 items-center px-4 text-sm font-semibold"
+                  >
+                    Help &amp; feedback
                   </Link>
                 </DropdownMenu.Item>
                 <div className="border-border border-t">
@@ -658,8 +669,11 @@ function PlatformFooter() {
               <Link className="hover:text-white" href="/ai-lessons">
                 AI Lesson Builder
               </Link>
+              <Link className="hover:text-white" href="/worksheets">
+                Worksheets
+              </Link>
               <Link className="hover:text-white" href="/settings/billing">
-                Compare plans
+                Plan &amp; billing
               </Link>
             </nav>
           </div>

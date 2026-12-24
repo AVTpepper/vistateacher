@@ -130,6 +130,7 @@ export function BillingPanel({
           </span>
         </div>
         <BillingControls
+          key={planIntent?.interval ?? "default"}
           billing={billing}
           preferredInterval={planIntent?.interval}
         />
@@ -203,6 +204,7 @@ export function BillingPanel({
                 <p className="text-muted-foreground mt-2 text-xs">
                   {plan.note}
                 </p>
+                <p className="mt-3 text-sm font-semibold">{plan.example}</p>
                 <ul className="mt-5 space-y-2.5 text-sm">
                   {plan.features.map((feature) => (
                     <li key={feature} className="flex gap-2.5">
@@ -224,13 +226,13 @@ export function BillingPanel({
         {[
           [
             ShieldCheck,
-            "Server-owned",
-            "Plans change only after trusted billing events.",
+            "Your membership",
+            "Manage renewal and find receipts in Plan & billing.",
           ],
           [
             CalendarDays,
-            "Flexible access",
-            "Choose Plus whenever its expanded tools fit your work.",
+            "Monthly reset",
+            "AI actions reset on the first of each month at 00:00 UTC.",
           ],
           [
             CreditCard,

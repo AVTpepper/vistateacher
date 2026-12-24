@@ -101,7 +101,10 @@ export default function HelpPage() {
           />
         </section>
         <section className="mt-12" aria-labelledby="help-questions-heading">
-          <h2 id="help-questions-heading" className="mb-6 font-serif text-3xl">
+          <h2
+            id="help-questions-heading"
+            className="mb-6 scroll-mt-40 font-serif text-3xl"
+          >
             Frequently asked questions
           </h2>
           <div className="flow-faq divide-y rounded-2xl border px-5 sm:px-7">
@@ -127,7 +130,10 @@ export default function HelpPage() {
           </Link>
           .
         </p>
-        <section className="mt-14 grid gap-8 border-t pt-12 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-14">
+        <section
+          id="contact"
+          className="mt-14 grid scroll-mt-40 gap-8 border-t pt-12 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-14"
+        >
           <div>
             <p className="text-accent-readable font-mono text-xs font-bold uppercase">
               Contact and feedback

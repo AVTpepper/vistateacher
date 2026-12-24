@@ -235,6 +235,57 @@ test("pricing yearly selection reaches checkout without a payment", async ({
   await expect.poll(() => requests).toEqual(["year"]);
 });
 
+test("guests keep yearly Plus through signup, sign-in and checkout", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  await page.route("**/api/billing/checkout", async (route) => {
+    requests.push(route.request().postDataJSON().interval);
+    await route.fulfill({ status: 503, json: { error: "Test checkout." } });
+  });
+  await page.goto("/pricing");
+  const yearly = page.getByRole("link", { name: "$79 yearly" });
+  await yearly.click();
+  await expect(yearly).toHaveAttribute("aria-current", "true");
+  await page.getByRole("link", { name: "$9 monthly" }).click();
+  await expect(yearly).not.toHaveAttribute("aria-current", "true");
+  await page.goBack();
+  await expect(yearly).toHaveAttribute("aria-current", "true");
+  await page.reload();
+  await page.getByRole("link", { name: "Choose Plus" }).click();
+  await expect(page.getByText("Plus · $79 yearly")).toBeVisible();
+  await expect(
+    page.locator("main").getByRole("link", { name: "Sign in", exact: true }),
+  ).toHaveAttribute("href", "/sign-in?plan=plus&interval=year");
+  const header = page.getByRole("banner");
+  if (
+    !(await header
+      .getByRole("link", { name: "Sign in", exact: true })
+      .isVisible())
+  ) {
+    await header.getByRole("button", { name: "Open main menu" }).click();
+  }
+  await header.getByRole("link", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/sign-in\?plan=plus&interval=year$/);
+  await expect(
+    page.getByRole("heading", { name: "Welcome back" }),
+  ).toBeVisible();
+  await expect(page.getByText("Plus · $79 yearly")).toBeVisible();
+  await page.getByLabel("Email address").fill("community@vista.local");
+  await page.getByLabel("Password", { exact: true }).fill("VistaTeacher1!");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/billing\?plan=plus&interval=year$/, {
+    timeout: 30_000,
+  });
+  await expect(
+    page.getByRole("button", { name: "$79 yearly", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  expect(requests).toEqual([]);
+  await page.getByRole("button", { name: "Choose Plus · $79 yearly" }).click();
+  await expect(page).toHaveURL(/checkout\?interval=year$/);
+  await expect.poll(() => requests).toEqual(["year"]);
+});
+
 test("recovers from embedded checkout initialization failures", async ({
   page,
 }, testInfo) => {

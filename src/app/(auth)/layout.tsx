@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-import { MarketingHeader } from "@/components/marketing/marketing-shell";
+import { Suspense } from "react";
+import { AuthHeader } from "@/components/marketing/marketing-shell";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -13,7 +14,9 @@ export default function AuthLayout({
 }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <MarketingHeader />
+      <Suspense fallback={<div className="bg-sidebar h-16" />}>
+        <AuthHeader />
+      </Suspense>
       <main className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(28rem,0.72fr)]">
         <section className="bg-sidebar text-sidebar-foreground relative hidden overflow-hidden p-12 lg:flex lg:flex-col lg:justify-center">
           <blockquote className="max-w-xl font-serif text-4xl leading-tight">

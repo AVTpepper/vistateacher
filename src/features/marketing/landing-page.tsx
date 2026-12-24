@@ -29,6 +29,8 @@ import {
   MarketingHeader,
 } from "@/components/marketing/marketing-shell";
 import { Button } from "@/components/ui/button";
+import { PLUS_PRICING } from "@/lib/billing/pricing";
+import { planIntentHref } from "@/lib/billing/plan-intent";
 import { billingPlans } from "@/features/billing/plan-details";
 
 const features: StoryCard[] = [
@@ -449,19 +451,9 @@ export function LandingPage() {
               </p>
             </div>
             <div className="grid gap-5 sm:grid-cols-2 sm:gap-y-0">
-              <Plan
-                name="Community"
-                price="$0"
-                detail="Connect, exchange resources, and share expertise"
-                features={billingPlans[0].features}
-              />
-              <Plan
-                name="Plus"
-                price="$9"
-                detail="Per month, or $79 yearly"
-                featured
-                features={billingPlans[1].features}
-              />
+              {billingPlans.map((plan) => (
+                <Plan key={plan.id} plan={plan} />
+              ))}
             </div>
           </div>
         </section>
@@ -492,19 +484,12 @@ export function LandingPage() {
   );
 }
 
-function Plan({
-  name,
-  price,
-  detail,
-  features,
-  featured = false,
-}: {
-  name: string;
-  price: string;
-  detail: string;
-  features: readonly string[];
-  featured?: boolean;
-}) {
+function Plan({ plan }: { plan: (typeof billingPlans)[number] }) {
+  const { name, price, features, example } = plan;
+  const featured = plan.id === "plus";
+  const detail = featured
+    ? "Or " + PLUS_PRICING.year.label + " billed yearly"
+    : "No payment method required";
   return (
     <article
       className={
@@ -536,27 +521,37 @@ function Plan({
           / month
         </span>
       </p>
-      <ul className="mt-6 space-y-3">
-        {features.map((feature) => (
-          <li className="flex items-center gap-3 text-sm" key={feature}>
-            <Check
-              aria-hidden="true"
-              className={
-                featured
-                  ? "text-sidebar-primary size-4"
-                  : "text-accent-readable size-4"
-              }
-            />
-            {feature}
-          </li>
-        ))}
-      </ul>
+      <div>
+        <p className="mt-4 text-sm leading-6">{example}</p>
+        <ul className="mt-6 space-y-3">
+          {features.map((feature) => (
+            <li className="flex items-center gap-3 text-sm" key={feature}>
+              <Check
+                aria-hidden="true"
+                className={
+                  featured
+                    ? "text-sidebar-primary size-4"
+                    : "text-accent-readable size-4"
+                }
+              />
+              {feature}
+            </li>
+          ))}
+        </ul>
+      </div>
       <Button
         asChild
         className="mt-8 w-full"
         variant={featured ? "accent" : "outline"}
       >
-        <Link href="/sign-up">Create account</Link>
+        <Link
+          href={planIntentHref(
+            "/sign-up",
+            featured ? { plan: "plus", interval: "month" } : null,
+          )}
+        >
+          {featured ? "Choose Plus" : "Create free account"}
+        </Link>
       </Button>
     </article>
   );

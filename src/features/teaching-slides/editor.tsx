@@ -277,7 +277,7 @@ export function TeachingSlidesEditor({
           <p className="text-muted-foreground text-sm">
             Turn the saved lesson into a starter deck. Review and edit the
             slides, then download an editable PowerPoint. This does not use an
-            AI credit.
+            AI action.
           </p>
           <Button
             type="button"

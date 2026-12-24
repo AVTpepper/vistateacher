@@ -30,6 +30,15 @@ export async function verifySessionCookie(
     const profile = await adminDb().doc(`users/${decoded.uid}`).get();
     const profileData = profile.data();
 
+    // Recheck elevated claims so demotions take effect before the session expires.
+    let role: UserRole = "educator";
+    if (
+      profileData?.status === "active" &&
+      (decoded.role === "platform_admin" || decoded.role === "school_admin")
+    ) {
+      const current = await adminAuth().getUser(decoded.uid);
+      if (current.customClaims?.role === decoded.role) role = decoded.role;
+    }
     return {
       uid: decoded.uid,
       email: decoded.email,
@@ -42,10 +51,7 @@ export async function verifySessionCookie(
         decoded.picture ??
         null,
       emailVerified: true,
-      role:
-        (profileData?.role as UserRole | undefined) ??
-        (decoded.role as UserRole | undefined) ??
-        "educator",
+      role,
       status: (profileData?.status as UserStatus | undefined) ?? null,
       onboarded: profile.exists,
     };

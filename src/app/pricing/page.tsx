@@ -14,6 +14,12 @@ import { billingPlans } from "@/features/billing/plan-details";
 import { PLAN_ENTITLEMENTS } from "@/lib/entitlements/plan-entitlements";
 import { getCurrentAccount } from "@/lib/auth/session";
 import { SIGNED_IN_HOME } from "@/lib/auth/policy";
+import {
+  PLUS_PRICING,
+  plusPriceLabel,
+  PLUS_MONTHLY_EQUIVALENT,
+  PLUS_YEARLY_SAVING,
+} from "@/lib/billing/pricing";
 import { planIntentHref } from "@/lib/billing/plan-intent";
 import { getBillingState } from "@/lib/billing/server";
 import { billingIntervalSchema } from "@/schemas/billing";
@@ -45,9 +51,10 @@ export default async function PricingPage({
     : null;
   return (
     <ContentPage
+      compact
       eyebrow="Simple plans"
       title="Connect for free. Add Plus for more AI planning."
-      intro="Connections, messaging, community resource sharing, and standard PDF and Word exports are free. Plus gives you more AI actions for lessons and worksheets, plus advanced analytics tools."
+      intro="Both plans include the educator network, teaching packs and unlimited PDF, Word and PowerPoint exports."
     >
       <MarketingFlow>
         <div
@@ -65,7 +72,7 @@ export default async function PricingPage({
                   : "text-foreground hover:bg-card/60"
               }`}
             >
-              {value === "month" ? "$9 monthly" : "$79 yearly"}
+              {plusPriceLabel(value)}
             </Link>
           ))}
         </div>
@@ -73,7 +80,9 @@ export default async function PricingPage({
           {billingPlans.map((plan) => {
             const isCurrent = billing?.effectivePlan === plan.id;
             const displayedPrice =
-              plan.id === "plus" && interval === "year" ? "$79" : plan.price;
+              plan.id === "plus" && interval === "year"
+                ? PLUS_PRICING.year.label
+                : plan.price;
             const displayedSuffix =
               plan.id === "plus" && interval === "year"
                 ? " / year"
@@ -109,32 +118,46 @@ export default async function PricingPage({
                       : "text-muted-foreground mt-2 text-sm"
                   }
                 >
-                  {plan.note}
+                  {plan.id === "plus" && interval === "year" ? (
+                    <>
+                      Equivalent to ${PLUS_MONTHLY_EQUIVALENT} a month. Save $
+                      {PLUS_YEARLY_SAVING} per year.
+                    </>
+                  ) : (
+                    plan.note
+                  )}
                 </p>
-                <ul className="mt-7 space-y-3 text-sm">
-                  {plan.features.map((feature) => (
-                    <li className="flex gap-3" key={feature}>
-                      <Check
-                        aria-hidden="true"
-                        className={
-                          plan.id === "plus"
-                            ? "mt-0.5 size-4 shrink-0 text-white"
-                            : "text-success mt-0.5 size-4 shrink-0"
-                        }
-                      />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
+                <div>
+                  <p className="mt-4 text-sm leading-6 font-semibold">
+                    {plan.example}
+                  </p>
+                  <ul className="mt-5 space-y-3 text-sm">
+                    {plan.features.map((feature) => (
+                      <li className="flex gap-3" key={feature}>
+                        <Check
+                          aria-hidden="true"
+                          className={
+                            plan.id === "plus"
+                              ? "mt-0.5 size-4 shrink-0 text-white"
+                              : "text-success mt-0.5 size-4 shrink-0"
+                          }
+                        />
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
                 {plan.id === "plus" && billing ? (
                   <BillingControls
                     billing={billing}
                     compact
                     preferredInterval={interval}
                   />
-                ) : plan.id === "free" && billing?.effectivePlan === "plus" ? (
+                ) : plan.id === "free" && billing ? (
                   <p className="bg-muted text-foreground mt-8 rounded-lg border px-4 py-3 text-center text-sm font-bold">
-                    Included with your Plus plan
+                    {isCurrent
+                      ? "Current plan"
+                      : "Included with your Plus plan"}
                   </p>
                 ) : (
                   <Button
@@ -166,11 +189,9 @@ export default async function PricingPage({
                     >
                       {account
                         ? account.onboarded
-                          ? isCurrent
-                            ? "Current plan"
-                            : plan.id === "plus"
-                              ? "View billing"
-                              : "Go to community feed"
+                          ? plan.id === "plus"
+                            ? "View billing"
+                            : "Go to dashboard"
                           : "Continue setup"
                         : plan.id === "plus"
                           ? "Choose Plus"
@@ -183,6 +204,11 @@ export default async function PricingPage({
           })}
         </div>
         <p className="text-muted-foreground mt-6 text-sm">
+          One lesson, worksheet or AI refinement uses one action. Batches count
+          each lesson. Manual edits and exports are free. Actions reset on the
+          first of each month at 00:00 UTC.
+        </p>
+        <p className="text-muted-foreground mt-3 text-sm">
           Prices are in US dollars. Paid memberships are processed securely by
           Stripe and can be managed from account settings. Plus renews
           automatically at the selected interval until renewal is turned off.
