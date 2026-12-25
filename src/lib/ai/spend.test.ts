@@ -281,6 +281,21 @@ describe("global pilot money ledger", () => {
     expect(() => prepare()).toThrow(AiSpendError);
     expect(sdk.create).not.toHaveBeenCalled();
   });
+  it("shares the final Luna reservation between lessons and worksheets without resetting imported costs", async () => {
+    vi.stubEnv("OPENAI_LESSON_MODEL", undefined);
+    vi.stubEnv("OPENAI_WORKSHEET_MODEL", undefined);
+    vi.setSystemTime(new Date("2027-01-15T00:00:00Z"));
+    budget().rateRevision = LUNA_RATE_REVISION;
+    budget().imported = CEILING_NANO_USD - CALL_RESERVE_NANO_USD;
+    const worksheet = await context("last-worksheet", "product", "worksheet");
+    expect(worksheet.prepared.plan.requestModel).toBe("gpt-6-luna");
+    await expect(context("extra-lesson")).rejects.toMatchObject({
+      code: "ai-budget-exhausted",
+    });
+    expect(budget().held).toBe(450_000_000);
+    expect(budget().imported).toBe(21_550_000_000);
+    expect(sdk.create).not.toHaveBeenCalled();
+  });
   it("requires a separate audited Luna revision and preserves the existing cap", async () => {
     vi.stubEnv("OPENAI_LESSON_MODEL", "gpt-6-luna");
     vi.setSystemTime(new Date("2027-01-15T00:00:00Z"));

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
-import { MarketingHeader } from "@/components/marketing/marketing-shell";
+import { homeCopy } from "@/features/marketing/home-copy";
+import { Suspense } from "react";
+import { AuthHeader } from "@/components/marketing/marketing-shell";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -13,18 +15,20 @@ export default function AuthLayout({
 }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <MarketingHeader />
+      <Suspense fallback={<div className="bg-cream h-16" />}>
+        <AuthHeader />
+      </Suspense>
       <main className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(28rem,0.72fr)]">
         <section className="bg-sidebar text-sidebar-foreground relative hidden overflow-hidden p-12 lg:flex lg:flex-col lg:justify-center">
-          <blockquote className="max-w-xl font-serif text-4xl leading-tight">
-            Better teaching grows through useful conversation, shared practice,
-            and professional trust.
-          </blockquote>
-          <p className="text-sidebar-foreground/75 absolute bottom-12 text-sm">
-            A professional community for educators.
+          <p className="max-w-xl font-serif text-5xl leading-tight">
+            {homeCopy.title}{" "}
+            <em className="text-apricot">{homeCopy.emphasis}</em>
+          </p>
+          <p className="mt-6 max-w-lg text-lg leading-relaxed">
+            {homeCopy.intro}
           </p>
         </section>
-        <section className="bg-background flex items-center justify-center px-5 py-12">
+        <section className="bg-cream flex items-center justify-center px-5 py-12">
           <div className="w-full max-w-md">
             <div className="surface-card p-6 sm:p-8">{children}</div>
           </div>

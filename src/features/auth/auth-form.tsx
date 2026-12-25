@@ -99,10 +99,12 @@ export function AuthForm({
       : mode === "reset"
         ? passwordResetSchema
         : signInSchema;
+  // Let registration read existing field values. Empty defaults would overwrite
+  // credentials filled while the client bundle was loading.
   const form = useForm<SignInValues | SignUpValues | ResetValues>({
     resolver: zodResolver(schema),
-    defaultValues: { email: "", password: "", displayName: "" },
   });
+  const ready = form.formState.isReady;
   const isPending = form.formState.isSubmitting || providerPending;
   const fieldErrors = form.formState.errors as FieldErrors<SignUpValues>;
   const watchedPassword = useWatch({
@@ -216,7 +218,12 @@ export function AuthForm({
   }
 
   return (
-    <form className="space-y-5" onSubmit={form.handleSubmit(submit)} noValidate>
+    <form
+      method="post"
+      className="space-y-5"
+      onSubmit={form.handleSubmit(submit)}
+      noValidate
+    >
       {mode === "sign-up" && (
         <Field
           id="displayName"
@@ -340,7 +347,12 @@ export function AuthForm({
         </p>
       )}
 
-      <Button className="w-full" size="lg" disabled={isPending} type="submit">
+      <Button
+        className="w-full"
+        size="lg"
+        disabled={!ready || isPending}
+        type="submit"
+      >
         {isPending && (
           <LoaderCircle aria-hidden="true" className="animate-spin" />
         )}
@@ -366,7 +378,7 @@ export function AuthForm({
             type="button"
             size="lg"
             variant="outline"
-            disabled={isPending}
+            disabled={!ready || isPending}
             onClick={signInWithGoogle}
           >
             <span aria-hidden="true" className="text-base font-black">

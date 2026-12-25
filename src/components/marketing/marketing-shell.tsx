@@ -1,13 +1,41 @@
 "use client";
 
 import { Menu, X } from "lucide-react";
+import { Wordmark } from "@/components/shared/wordmark";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { SIGNED_IN_HOME } from "@/lib/auth/policy";
+import { hrefWithReturnTo } from "@/lib/auth/return-to";
+import { parsePlanIntent, planIntentHref } from "@/lib/billing/plan-intent";
 
-export function MarketingHeader({ signedIn = false }: { signedIn?: boolean }) {
+export function AuthHeader() {
+  const params = useSearchParams();
+  const intent = parsePlanIntent(
+    params.get("plan") ?? undefined,
+    params.get("interval") ?? undefined,
+  );
+  const authHref = (path: string) =>
+    hrefWithReturnTo(planIntentHref(path, intent), params.get("returnTo"));
+  return (
+    <MarketingHeader
+      signInHref={authHref("/sign-in")}
+      signUpHref={authHref("/sign-up")}
+    />
+  );
+}
+
+export function MarketingHeader({
+  signedIn = false,
+  signInHref = "/sign-in",
+  signUpHref = "/sign-up",
+}: {
+  signedIn?: boolean;
+  signInHref?: string;
+  signUpHref?: string;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -42,39 +70,33 @@ export function MarketingHeader({ signedIn = false }: { signedIn?: boolean }) {
   }, [menuOpen]);
 
   return (
-    <header className="bg-sidebar/95 text-sidebar-foreground supports-backdrop-filter:bg-sidebar/90 sticky top-0 z-50 backdrop-blur">
+    <header className="bg-cream/95 text-ink sticky top-0 z-50 backdrop-blur">
       <nav
         aria-label="Main navigation"
-        className="relative mx-auto flex h-16 max-w-7xl items-center justify-between px-5 lg:px-8"
+        className="relative mx-auto flex h-16 max-w-6xl items-center justify-between px-5 lg:px-8"
       >
         <Link
           href="/"
           prefetch={false}
-          className="text-sidebar-foreground flex min-h-11 items-center gap-2 rounded-md font-serif text-xl"
+          className="text-ink flex min-h-11 items-center gap-2 rounded-md font-serif text-xl"
         >
-          <span
-            aria-hidden="true"
-            className="bg-accent text-accent-foreground grid size-9 place-items-center rounded-md font-sans text-sm font-bold"
-          >
-            VT
-          </span>
-          VistaTeacher
+          <Wordmark />
         </Link>
         <div className="hidden items-center gap-7 text-sm font-semibold md:flex">
           <Link
-            className="text-sidebar-foreground/85 flex min-h-11 items-center hover:text-[#ffaaa2]"
+            className="text-ink hover:text-rust flex min-h-11 items-center"
             href="/about"
           >
             About
           </Link>
           <Link
-            className="text-sidebar-foreground/85 flex min-h-11 items-center hover:text-[#ffaaa2]"
+            className="text-ink hover:text-rust flex min-h-11 items-center"
             href="/pricing"
           >
             Pricing
           </Link>
           <Link
-            className="text-sidebar-foreground/85 flex min-h-11 items-center hover:text-[#ffaaa2]"
+            className="text-ink hover:text-rust flex min-h-11 items-center"
             href="/help"
           >
             Help
@@ -93,19 +115,23 @@ export function MarketingHeader({ signedIn = false }: { signedIn?: boolean }) {
             <>
               <Button
                 asChild
-                className="text-sidebar-foreground hidden hover:bg-white/10 sm:inline-flex"
+                className={
+                  menuOpen
+                    ? "hidden sm:inline-flex"
+                    : "text-ink hover:bg-sage px-2"
+                }
                 size="sm"
                 variant="ghost"
               >
-                <Link href="/sign-in">Sign in</Link>
+                <Link href={signInHref}>Sign in</Link>
               </Button>
               <Button
                 asChild
                 className="hidden min-[420px]:inline-flex"
                 size="sm"
-                variant="accent"
+                variant="default"
               >
-                <Link href="/sign-up">Create account</Link>
+                <Link href={signUpHref}>Create account</Link>
               </Button>
             </>
           )}
@@ -114,7 +140,7 @@ export function MarketingHeader({ signedIn = false }: { signedIn?: boolean }) {
             aria-controls="mobile-navigation"
             aria-expanded={menuOpen}
             aria-label={menuOpen ? "Close main menu" : "Open main menu"}
-            className="text-sidebar-foreground hover:bg-white/10 md:hidden"
+            className="text-ink hover:bg-sage md:hidden"
             onClick={() => setMenuOpen((open) => !open)}
             size="icon"
             variant="ghost"
@@ -189,7 +215,7 @@ export function MarketingHeader({ signedIn = false }: { signedIn?: boolean }) {
                 variant="outline"
               >
                 <Link
-                  href="/sign-in"
+                  href={signInHref}
                   onClick={() => setMenuOpen(false)}
                   tabIndex={menuOpen ? 0 : -1}
                 >
@@ -203,7 +229,7 @@ export function MarketingHeader({ signedIn = false }: { signedIn?: boolean }) {
                 variant="accent"
               >
                 <Link
-                  href="/sign-up"
+                  href={signUpHref}
                   onClick={() => setMenuOpen(false)}
                   tabIndex={menuOpen ? 0 : -1}
                 >
@@ -221,7 +247,7 @@ export function MarketingHeader({ signedIn = false }: { signedIn?: boolean }) {
 export function MarketingFooter() {
   return (
     <footer className="bg-sidebar text-sidebar-foreground/75 px-5 py-10 lg:px-8">
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 text-sm sm:flex-row sm:items-center sm:justify-between">
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 text-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sidebar-foreground font-serif text-lg">
             VistaTeacher

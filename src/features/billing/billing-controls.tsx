@@ -82,10 +82,7 @@ export function BillingControls({
 
       {billing.canCheckout && !compact && (
         <div
-          className={cn(
-            "grid grid-cols-2 gap-1 rounded-lg p-1",
-            compact ? "border border-white/25 bg-black/35" : "bg-muted",
-          )}
+          className="bg-muted grid grid-cols-2 gap-1 rounded-lg p-1"
           aria-label="Billing interval"
         >
           {(["month", "year"] as const).map((value) => (
@@ -97,12 +94,8 @@ export function BillingControls({
               className={cn(
                 "h-11 rounded-xl text-sm font-bold transition-colors",
                 interval === value
-                  ? compact
-                    ? "text-primary bg-white shadow-sm"
-                    : "bg-card text-primary shadow-sm"
-                  : compact
-                    ? "text-white hover:bg-white/10"
-                    : "text-muted-foreground hover:text-foreground",
+                  ? "bg-card text-primary shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               {plusPriceLabel(value)}

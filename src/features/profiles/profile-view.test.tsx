@@ -108,6 +108,16 @@ describe("ProfileView", () => {
     );
   });
 
+  it("returns guests to this educator after signing in", () => {
+    renderProfile(null);
+    for (const name of ["Sign in to connect", "Sign in to message"]) {
+      expect(screen.getByRole("link", { name })).toHaveAttribute(
+        "href",
+        "/sign-in?returnTo=%2Fprofile%2Feducator",
+      );
+    }
+  });
+
   it("enables the message link once the relationship is accepted", () => {
     renderProfile("accepted");
 

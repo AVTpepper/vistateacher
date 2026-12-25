@@ -50,7 +50,8 @@ beforeEach(() => {
   vi.stubEnv("OPENAI_API_KEY", "synthetic-unused-key");
   vi.stubEnv("OPENAI_PROJECT_ID", "proj_synthetic");
   vi.stubEnv("OPENAI_BUDGET_EPOCH", "synthetic_epoch");
-  vi.stubEnv("OPENAI_LESSON_MODEL", "gpt-4.1-mini");
+  vi.stubEnv("OPENAI_LESSON_MODEL", undefined);
+  vi.stubEnv("OPENAI_WORKSHEET_MODEL", undefined);
   metered.mockReset();
 });
 afterEach(() => {
@@ -65,6 +66,13 @@ describe("structured lesson generation through the money boundary", () => {
     metered.mockResolvedValue(raw(lesson));
     expect(await generateLessonPlan(source, {}, reserved)).toEqual(lesson);
     const request = JSON.parse(reserved.prepared.json);
+    expect(request).toMatchObject({
+      model: "gpt-6-luna",
+      reasoning: { effort: "none" },
+      store: false,
+      text: { format: { strict: true } },
+    });
+    expect(request.instructions).toContain("exit task");
     for (const value of [
       "Lgr22",
       "Swedish",

@@ -230,7 +230,7 @@ test("signs in a seeded educator and protects platform workflows", async ({
   } else {
     const footerNavigation = page.getByLabel("Platform footer navigation");
     await expect(
-      footerNavigation.getByRole("link", { name: "Compare plans" }),
+      footerNavigation.getByRole("link", { name: "Plan & billing" }),
     ).toHaveAttribute("href", "/settings/billing");
     await expect(
       footerNavigation.getByRole("link", { name: "Help & feedback" }),
@@ -248,6 +248,13 @@ test("signs in a seeded educator and protects platform workflows", async ({
     page.getByRole("link", { name: "Sign in", exact: true }),
   ).toHaveCount(0);
 
+  await page.goto("/educators/plus-educator?tab=resources");
+  await expect(
+    page.getByRole("link", { name: "Sign in", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Open profile menu" }),
+  ).toBeVisible();
   await page.goto("/information");
   await expect(
     page.getByRole("heading", { name: "About & policies" }),
@@ -317,6 +324,8 @@ test("keeps authenticated educator routes responsive and accessible", async ({
     "/resources",
     "/resources/demo-resource",
     "/ai-lessons",
+    "/worksheets",
+    "/worksheets/new",
     "/profile",
     "/profile/plus-educator",
     "/settings",

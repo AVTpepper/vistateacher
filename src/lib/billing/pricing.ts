@@ -9,5 +9,8 @@ export const PLUS_PRICING = {
 export function plusPriceLabel(interval: BillingInterval) {
   return `${PLUS_PRICING[interval].label} ${PLUS_PRICING[interval].intervalLabel}`;
 }
+export const PLUS_MONTHLY_EQUIVALENT = (
+  PLUS_PRICING.year.amount / 1200
+).toFixed(2);
 export const PLUS_YEARLY_SAVING =
   (PLUS_PRICING.month.amount * 12 - PLUS_PRICING.year.amount) / 100;

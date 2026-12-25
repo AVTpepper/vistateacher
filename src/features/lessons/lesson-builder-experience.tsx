@@ -1,4 +1,5 @@
 "use client";
+import { AiAllowance } from "@/components/shared/ai-allowance";
 
 import {
   AlertTriangle,
@@ -1100,29 +1101,7 @@ export function LessonBuilderExperience({
             Structured plans for the classroom.
           </p>
         </div>
-        <div className="w-full sm:w-auto">
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="bg-muted rounded-lg px-3 py-2">
-              <strong>AI actions</strong> {workspace.usage.remaining} of{" "}
-              {workspace.usage.limit} remaining
-            </span>
-            <span className="bg-muted rounded-lg px-3 py-2">
-              <strong>PDF / Word exports</strong> Unlimited
-            </span>
-          </div>
-          <p className="text-muted-foreground mt-2 text-xs leading-5">
-            Monthly allowances reset{" "}
-            {new Intl.DateTimeFormat("en", {
-              month: "short",
-              day: "numeric",
-              timeZone: "UTC",
-            }).format(new Date(workspace.usage.resetsAt))}{" "}
-            at 00:00 UTC.
-            {
-              " Each new lesson or AI refinement uses one action from the same allowance. Editing and exporting are free."
-            }
-          </p>
-        </div>
+        <AiAllowance usage={workspace.usage} />
       </header>
 
       {(sampleMode || lesson?.sampleMode) && (

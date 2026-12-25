@@ -2607,6 +2607,35 @@ describe("Firestore rules", () => {
     });
   });
 
+  it("records one real Plus observation per UTC month and keeps gaps", async () => {
+    const uid = "monthly-teacher";
+    await seedNetworkUser(uid, { connectionCount: 2 });
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "subscriptions", uid), {
+        plan: "plus",
+        status: "active",
+        trialConsumed: false,
+      });
+    });
+    const read = async (day: string) =>
+      (await getDashboardData(uid, "educator", new Date(day))).analytics.series
+        ?.followerGrowth;
+    const first = { period: "2026-10", value: 2 };
+    expect(await read("2026-10-01")).toEqual([first]);
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(
+        doc(context.firestore(), "users", uid),
+        { connectionCount: 4 },
+        { merge: true },
+      );
+    });
+    expect(await read("2026-10-31")).toEqual([first]);
+    expect(await read("2026-12-01")).toEqual([
+      first,
+      { period: "2026-12", value: 4 },
+    ]);
+  });
+
   it("projects live resource and lesson counters onto the dashboard", async () => {
     await seedNetworkUser("analytics-owner");
     await testEnv.withSecurityRulesDisabled(async (context) => {

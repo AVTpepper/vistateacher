@@ -82,9 +82,13 @@ test("loads the production experience without failed same-origin assets", async 
   });
 
   await page.goto("/");
-  await expect(page.getByAltText("A bright, active classroom")).toBeVisible();
-  await expect(
-    page.getByAltText("A bright, active classroom"),
-  ).toHaveJSProperty("complete", true);
+  const classroom = page.getByRole("main").getByRole("img").first();
+  await expect(classroom).toBeVisible();
+  await expect(classroom).toHaveAccessibleName(/\S/);
+  await expect
+    .poll(() =>
+      classroom.evaluate((image: HTMLImageElement) => image.naturalWidth),
+    )
+    .toBeGreaterThan(0);
   expect(failures).toEqual([]);
 });

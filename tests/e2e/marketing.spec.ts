@@ -4,16 +4,50 @@ test("renders the VistaTeacher marketing foundation", async ({ page }) => {
   await page.goto("/");
 
   await expect(
-    page.getByRole("heading", { name: "Find your people in education." }),
+    page.getByRole("heading", { name: "A staffroom beyond your school." }),
   ).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "Main navigation" }),
   ).toBeVisible();
-  await expect(page.getByAltText("A bright, active classroom")).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Create account" }).first(),
+    page.getByAltText(
+      "Two teachers folding coloured paper strips together in a classroom",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Join free" }).first(),
   ).toBeVisible();
   await expect(page).toHaveTitle(/VistaTeacher/);
+
+  await expect(
+    page.getByRole("link", { name: "Compare plans" }),
+  ).toHaveAttribute("href", "/pricing");
+  await expect(page.getByText("Become a founding teacher")).toBeVisible();
+  await page.getByRole("link", { name: "Try a lesson" }).click();
+  const sample = page.locator("#sample");
+  await expect(
+    sample.getByRole("button", { name: "Previous slide" }),
+  ).toBeDisabled();
+  await sample.getByRole("button", { name: "Next slide" }).click();
+  await expect(
+    sample.getByRole("heading", { name: "Make the pieces" }),
+  ).toBeVisible();
+  await sample
+    .getByRole("button", { name: "Lesson plan", exact: true })
+    .click();
+  await expect(
+    sample.getByText("Comparing unit fractions").first(),
+  ).toBeVisible();
+  await sample.getByRole("button", { name: "Worksheet", exact: true }).click();
+  await expect(
+    sample.getByRole("button", { name: "Print worksheet" }),
+  ).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(
+    page.getByRole("heading", { name: "Which piece is bigger?" }),
+  ).toBeVisible();
+  await expect(page.getByRole("banner")).toHaveCount(0);
+  await page.emulateMedia({ media: "screen" });
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -21,7 +55,9 @@ test("renders the VistaTeacher marketing foundation", async ({ page }) => {
   ).toBe(true);
   expect(
     await page
-      .getByAltText("A bright, active classroom")
+      .getByAltText(
+        "Two teachers folding coloured paper strips together in a classroom",
+      )
       .evaluate((image: HTMLImageElement) => image.naturalWidth > 0),
   ).toBe(true);
 
@@ -45,6 +81,7 @@ test("renders the VistaTeacher marketing foundation", async ({ page }) => {
 
   await plusPlan.getByRole("link", { name: "Choose Plus" }).click();
   await expect(page).toHaveURL(/\/sign-up\?plan=plus&interval=month$/);
+  await expect(page.getByText("Plus · $9 monthly")).toBeVisible();
   await expect(
     page.getByText(
       "Create your educator account to continue with VistaTeacher Plus.",
@@ -53,6 +90,20 @@ test("renders the VistaTeacher marketing foundation", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: "Sign in", exact: true }).last(),
   ).toHaveAttribute("href", "/sign-in?plan=plus&interval=month");
+});
+
+test("password recovery keeps the requested worksheet and query", async ({
+  page,
+}) => {
+  const destination = encodeURIComponent("/worksheets/new?lesson=example");
+  await page.goto("/sign-in?returnTo=" + destination);
+  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await expect(
+    page.getByRole("link", { name: "Back to sign in" }),
+  ).toHaveAttribute("href", "/sign-in?returnTo=" + destination);
+  await expect(
+    page.locator("header a[href^='/sign-up']").first(),
+  ).toHaveAttribute("href", "/sign-up?returnTo=" + destination);
 });
 
 test("opens the marketing navigation on mobile", async ({ page }) => {
@@ -175,6 +226,29 @@ test("protects the platform shell without a server session", async ({
       page.getByRole("heading", { name: "Welcome back" }),
     ).toBeVisible();
   }
+});
+
+test("keeps sign-in details entered before scripts load", async ({ page }) => {
+  let release!: () => void;
+  const scriptsReady = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/_next/static/**/*.js*", async (route) => {
+    await scriptsReady;
+    await route.continue();
+  });
+  const submit = page.getByRole("button", { name: "Sign in", exact: true });
+  try {
+    await page.goto("/sign-in", { waitUntil: "commit" });
+    await expect(submit).toBeDisabled();
+    await page.getByLabel("Email address").fill("community@vista.local");
+    await page.getByLabel("Password", { exact: true }).fill("VistaTeacher1!");
+  } finally {
+    release();
+  }
+  await expect(submit).toBeEnabled({ timeout: 15_000 });
+  await submit.click();
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 30_000 });
 });
 
 test("exposes accessible account entry and recovery routes", async ({

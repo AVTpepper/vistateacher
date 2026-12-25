@@ -1,4 +1,5 @@
 import { LifeBuoy, Mail, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 import type { Metadata } from "next";
 
 import { FeedbackForm } from "@/features/marketing/feedback-form";
@@ -40,6 +41,12 @@ export default async function SupportPage() {
             Ask a question, report a problem, or tell us what would make
             VistaTeacher more useful. Replies go to the email address below.
           </p>
+          <Link
+            className="text-primary mt-3 inline-block text-sm font-bold underline"
+            href="/help#help-questions-heading"
+          >
+            Read frequently asked questions
+          </Link>
         </header>
 
         <div className="mt-7 grid items-start gap-6 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">

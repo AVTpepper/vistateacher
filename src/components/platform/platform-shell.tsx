@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { doc, onSnapshot } from "firebase/firestore";
+import { Wordmark } from "@/components/shared/wordmark";
 import Link from "next/link";
 import { SIGNED_IN_HOME } from "@/lib/auth/policy";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -94,8 +95,11 @@ function PlatformShellContent({ account, plan, children }: PlatformShellProps) {
     href === "/app?view=saved"
       ? pathname === "/app" && searchParams.get("view") === "saved"
       : href === "/app"
-        ? pathname === "/app" && searchParams.get("view") !== "saved"
-        : pathname === href || pathname.startsWith(`${href}/`);
+        ? pathname.startsWith("/post/") ||
+          (pathname === "/app" && searchParams.get("view") !== "saved")
+        : (href === "/ai-lessons" && pathname.startsWith("/lessons/")) ||
+          pathname === href ||
+          pathname.startsWith(`${href}/`);
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -368,28 +372,14 @@ function PlatformShellContent({ account, plan, children }: PlatformShellProps) {
               aria-label="VistaTeacher home"
               className="flex shrink-0 items-center gap-2 lg:hidden"
             >
-              <span
-                aria-hidden="true"
-                className="bg-accent text-accent-foreground grid size-7 place-items-center rounded-md font-sans text-[11px] font-bold"
-              >
-                VT
-              </span>
-              <span className="truncate font-serif text-sm text-white">
-                VistaTeacher
-              </span>
+              <Wordmark inverse compact />
             </Link>
           </div>
           <Link
             href={SIGNED_IN_HOME}
             className="hidden min-h-11 shrink-0 items-center gap-2.5 rounded-lg lg:flex"
           >
-            <span
-              aria-hidden="true"
-              className="bg-accent text-accent-foreground grid size-9 place-items-center rounded-md font-sans text-sm font-bold"
-            >
-              VT
-            </span>
-            <span className="font-serif text-lg text-white">VistaTeacher</span>
+            <Wordmark inverse />
           </Link>
           <div className="hidden min-w-0 flex-1 lg:block lg:px-5">
             <GlobalSearch />
@@ -486,7 +476,7 @@ function PlatformShellContent({ account, plan, children }: PlatformShellProps) {
                     onClick={() => setUserMenuOpen(false)}
                     className="hover:bg-muted flex min-h-11 items-center px-4 text-sm font-semibold"
                   >
-                    Pricing &amp; Plans
+                    Plan &amp; billing
                   </Link>
                 </DropdownMenu.Item>
                 <DropdownMenu.Item asChild>
@@ -532,6 +522,14 @@ function PlatformShellContent({ account, plan, children }: PlatformShellProps) {
                     className="hover:bg-muted flex min-h-11 items-center px-4 text-sm font-semibold"
                   >
                     Login &amp; security
+                  </Link>
+                </DropdownMenu.Item>
+                <DropdownMenu.Item asChild>
+                  <Link
+                    href="/support"
+                    className="hover:bg-muted flex min-h-11 items-center px-4 text-sm font-semibold"
+                  >
+                    Help &amp; feedback
                   </Link>
                 </DropdownMenu.Item>
                 <div className="border-border border-t">
@@ -634,13 +632,7 @@ function PlatformFooter() {
               href={SIGNED_IN_HOME}
               className="text-sidebar-foreground inline-flex items-center gap-2 font-serif text-lg"
             >
-              <span
-                aria-hidden="true"
-                className="bg-accent text-accent-foreground grid size-8 place-items-center rounded-md font-sans text-xs font-bold"
-              >
-                VT
-              </span>
-              VistaTeacher
+              <Wordmark inverse />
             </Link>
             <p className="mt-3 max-w-sm text-sm leading-6">
               A professional community built around the work educators share:
@@ -658,8 +650,11 @@ function PlatformFooter() {
               <Link className="hover:text-white" href="/ai-lessons">
                 AI Lesson Builder
               </Link>
+              <Link className="hover:text-white" href="/worksheets">
+                Worksheets
+              </Link>
               <Link className="hover:text-white" href="/settings/billing">
-                Compare plans
+                Plan &amp; billing
               </Link>
             </nav>
           </div>

@@ -1,4 +1,5 @@
 "use client";
+import { AiAllowance } from "@/components/shared/ai-allowance";
 
 import Link from "next/link";
 import { FileText, Plus } from "lucide-react";
@@ -45,7 +46,7 @@ export function WorksheetList({ initial }: { initial: WorksheetWorkspace }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-serif text-3xl">Worksheets</h1>
-          <p className="text-muted-foreground mt-2">
+          <p className="text-muted-foreground mt-1 text-sm">
             Your questions, your answer keys. Private to you.
           </p>
         </div>
@@ -56,10 +57,7 @@ export function WorksheetList({ initial }: { initial: WorksheetWorkspace }) {
           </Link>
         </Button>
       </div>
-      <p className="text-muted-foreground text-sm">
-        {workspace.usage.remaining} of {workspace.usage.limit} AI actions left
-        this month, shared with lessons. Editing and downloads are free.
-      </p>
+      <AiAllowance usage={workspace.usage} />
       {workspace.worksheets.length ? (
         <ul className="grid gap-3 sm:grid-cols-2">
           {workspace.worksheets.map((item) => (
@@ -97,9 +95,6 @@ export function WorksheetList({ initial }: { initial: WorksheetWorkspace }) {
             Choose the question types and difficulty. Edit every question and
             answer before using it.
           </p>
-          <Button asChild variant="outline">
-            <Link href="/worksheets/new">Create worksheet</Link>
-          </Button>
         </div>
       )}
       {error && (

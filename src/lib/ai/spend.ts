@@ -17,6 +17,7 @@ export const EVAL_CEILING_NANO_USD = 1_000_000_000; // subset of $22
 export const CALL_RESERVE_NANO_USD = 450_000_000;
 const RETIRES_AT_MS = Date.parse("2027-01-14T00:00:00.000Z");
 const MAX_INPUT_TOKENS = 1_047_576;
+const DEFAULT_MODEL = "gpt-6-luna";
 const REQUEST_MODELS = [
   "gpt-4.1-mini",
   "gpt-4.1-mini-2025-04-14",
@@ -32,8 +33,8 @@ function configuredModel(workload: Workload, now = Date.now()): RequestModel {
     workload === "worksheet"
       ? (process.env.OPENAI_WORKSHEET_MODEL ??
         process.env.OPENAI_LESSON_MODEL ??
-        "gpt-4.1-mini")
-      : (process.env.OPENAI_LESSON_MODEL ?? "gpt-4.1-mini");
+        DEFAULT_MODEL)
+      : (process.env.OPENAI_LESSON_MODEL ?? DEFAULT_MODEL);
   if (
     !REQUEST_MODELS.includes(model as RequestModel) ||
     (model !== "gpt-6-luna" && now >= RETIRES_AT_MS)

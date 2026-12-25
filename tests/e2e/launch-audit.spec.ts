@@ -294,6 +294,9 @@ test("teachers can save message privacy without resetting their other privacy ch
   const teacher = await account();
   await signIn(page, teacher.email);
   await page.goto("/settings");
+  const presence = page.getByLabel("Share my online status");
+  await expect(presence).not.toBeChecked();
+  await presence.check();
   await page
     .getByLabel("Allow messages from teachers I'm not connected with")
     .check();
@@ -306,6 +309,14 @@ test("teachers can save message privacy without resetting their other privacy ch
     .getByRole("button", { name: "Save settings", exact: true })
     .click();
   expect((await firstSave).status()).toBe(200);
+  const privateRef = emulator().db.collection("userPrivate").doc(teacher.uid);
+  expect(
+    (await privateRef.get()).data()?.privacySettings.shareOnlineStatus,
+  ).toBe(true);
+  await privateRef.update({ lastActiveAt: new Date() });
+  await page.reload();
+  await expect(presence).toBeChecked();
+  await presence.uncheck();
   await page
     .getByLabel("Show these contact details on my educator profile")
     .check();
@@ -319,7 +330,9 @@ test("teachers can save message privacy without resetting their other privacy ch
     .click();
   expect((await secondSave).status()).toBe(200);
   const stored = await emulator().db.doc(`userPrivate/${teacher.uid}`).get();
+  expect(stored.data()).not.toHaveProperty("lastActiveAt");
   expect(stored.data()?.privacySettings).toMatchObject({
+    shareOnlineStatus: false,
     shareContactInfo: true,
     allowMessagesFromNonConnections: true,
   });

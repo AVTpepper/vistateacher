@@ -367,8 +367,8 @@ export function WorksheetCreate({
         <DraftStatus status={recovery.status} restored={recovery.restored} />
         <div className="space-y-3 border-t pt-5">
           <p className="text-muted-foreground text-sm">
-            Uses 1 AI action. {usage.remaining} of {usage.limit} left this
-            month, shared with lessons. Editing and downloads are free.
+            Uses 1 AI action. {usage.remaining} of {usage.limit} remaining
+            across lessons and worksheets. Manual edits and exports are free.
           </p>
           {usage.remaining === 0 && (
             <p className="text-sm">

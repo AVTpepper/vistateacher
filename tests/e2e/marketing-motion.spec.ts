@@ -2,7 +2,6 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 for (const [path, label, count] of [
-  ["/", "Explore your educator toolkit", 4],
   ["/pricing", "How your membership works", 3],
   ["/about", "The VistaTeacher approach", 3],
   ["/help", "Find the help you need", 3],
@@ -74,7 +73,7 @@ test("billing questions expand with native keyboard controls", async ({
 test("layered cards retain complete frames and support swiping", async ({
   page,
 }) => {
-  for (const path of ["/", "/pricing", "/about", "/help"]) {
+  for (const path of ["/pricing", "/about", "/help"]) {
     await page.goto(path);
     const carousel = page.locator(".story-carousel").first();
     const track = carousel.locator(".story-track");
@@ -153,12 +152,10 @@ test("card content remains readable without JavaScript", async ({
   });
   try {
     const page = await context.newPage();
-    for (const path of ["/", "/pricing", "/about", "/help"]) {
+    for (const path of ["/pricing", "/about", "/help"]) {
       await page.goto(path);
       const carousel = page.locator(".story-carousel").first();
-      await expect(carousel.locator(".story-card h3")).toHaveCount(
-        path === "/" ? 4 : 3,
-      );
+      await expect(carousel.locator(".story-card h3")).toHaveCount(3);
       for (const heading of await carousel.locator(".story-card h3").all())
         await expect(heading).toBeVisible();
       await expect(carousel.locator(".story-controls").first()).toBeHidden();

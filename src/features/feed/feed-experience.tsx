@@ -1,6 +1,7 @@
 "use client";
 
 import { FileText, LoaderCircle } from "lucide-react";
+import { TeachingShortcuts } from "@/components/platform/teaching-shortcuts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -179,20 +180,7 @@ export function FeedExperience({
   return (
     <div className="mx-auto w-full max-w-2xl min-w-0 space-y-4">
       <h1 className="font-serif text-2xl">Community feed</h1>
-      <nav aria-label="Teaching tools" className="flex flex-wrap gap-2">
-        <Button asChild size="sm" variant="outline">
-          <Link href="/ai-lessons">Create a lesson</Link>
-        </Button>
-        <Button asChild size="sm" variant="outline">
-          <Link href="/worksheets/new">Create a worksheet</Link>
-        </Button>
-        <Button asChild size="sm" variant="outline">
-          <Link href="/resources?view=mine">My resources</Link>
-        </Button>
-        <Button asChild size="sm" variant="outline">
-          <Link href="/resources/new">Share a resource</Link>
-        </Button>
-      </nav>
+      <TeachingShortcuts />
       <nav aria-label="Feed views" className="surface-card flex gap-1 p-1">
         {tabs.map((tab) => (
           <Link

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { plusPriceLabel } from "@/lib/billing/pricing";
 import { AuthForm } from "@/features/auth/auth-form";
 import { hrefWithReturnTo, safeReturnTo } from "@/lib/auth/return-to";
 import { parsePlanIntent, planIntentHref } from "@/lib/billing/plan-intent";
@@ -29,6 +30,14 @@ export default async function SignUpPage({
           ? "Create your educator account to continue with VistaTeacher Plus."
           : "Create your professional educator account."}
       </p>
+      {planIntent && (
+        <p className="bg-muted mb-5 rounded-xl p-3 text-sm">
+          <strong>Plus · {plusPriceLabel(planIntent.interval)}</strong>
+          <br />
+          You can review your selection before paying. Renewal is automatic
+          until canceled.
+        </p>
+      )}
       <AuthForm mode="sign-up" planIntent={planIntent} returnTo={returnTo} />
       <p className="text-muted-foreground mt-6 text-xs leading-5">
         By creating an account, you agree to the{" "}

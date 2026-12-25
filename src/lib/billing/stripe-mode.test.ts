@@ -6,6 +6,8 @@ describe("Stripe mode", () => {
   it("accepts matching test and live secret keys", () => {
     expect(resolveStripeMode("TEST", "sk_test_example")).toBe("TEST");
     expect(resolveStripeMode("LIVE", "sk_live_example")).toBe("LIVE");
+    expect(resolveStripeMode("LIVE", "rk_live_example")).toBe("LIVE");
+    expect(resolveStripeMode("TEST", "rk_test_example")).toBe("TEST");
   });
 
   it("defaults to the safer test mode", () => {
@@ -14,11 +16,24 @@ describe("Stripe mode", () => {
 
   it("rejects mode and key mismatches", () => {
     expect(() => resolveStripeMode("LIVE", "sk_test_example")).toThrow(
-      "STRIPE_MODE=LIVE requires a sk_live_ key.",
+      "STRIPE_MODE=LIVE requires a matching server key.",
     );
     expect(() => resolveStripeMode("TEST", "sk_live_example")).toThrow(
-      "STRIPE_MODE=TEST requires a sk_test_ key.",
+      "STRIPE_MODE=TEST requires a matching server key.",
     );
+  });
+
+  it("rejects cross-mode restricted keys and non-secret values", () => {
+    expect(() => resolveStripeMode("LIVE", "rk_test_example")).toThrow();
+    expect(() => resolveStripeMode(undefined, "rk_live_example")).toThrow();
+    for (const key of [
+      "pk_live_example",
+      "mk_example",
+      "rk_live_",
+      undefined,
+    ]) {
+      expect(() => resolveStripeMode("LIVE", key)).toThrow();
+    }
   });
 
   it("requires a publishable key from the configured mode", () => {

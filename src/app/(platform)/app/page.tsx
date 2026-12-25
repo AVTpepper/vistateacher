@@ -7,7 +7,7 @@ import { getFeedPage } from "@/lib/feed/server";
 import { feedViewSchema } from "@/schemas/feed";
 import { adminDb } from "@/lib/firebase/admin";
 
-export const metadata: Metadata = { title: "Home Feed" };
+export const metadata: Metadata = { title: "Feed" };
 
 export default async function AppPage({
   searchParams,

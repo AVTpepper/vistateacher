@@ -2,14 +2,17 @@ import "server-only";
 
 import { z } from "zod";
 
-import { stripeModeSchema } from "@/lib/billing/stripe-mode";
+import {
+  stripeModeSchema,
+  stripeServerKeySchema,
+} from "@/lib/billing/stripe-mode";
 
 const serverEnvSchema = z.object({
   FIREBASE_PROJECT_ID: z.string().min(1),
   FIREBASE_CLIENT_EMAIL: z.email(),
   FIREBASE_PRIVATE_KEY: z.string().min(1),
   STRIPE_MODE: stripeModeSchema.default("TEST"),
-  STRIPE_SECRET_KEY: z.string().startsWith("sk_"),
+  STRIPE_SECRET_KEY: stripeServerKeySchema,
   STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_"),
   STRIPE_PRICE_PLUS_MONTHLY: z.string().startsWith("price_"),
   STRIPE_PRICE_PLUS_YEARLY: z.string().startsWith("price_"),

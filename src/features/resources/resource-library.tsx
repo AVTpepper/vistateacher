@@ -315,7 +315,7 @@ function ResourceCard({
   const Icon = typeIcon[resource.type];
   if (view === "list")
     return (
-      <article className="surface-card surface-card-interactive group flex items-center gap-4 p-4">
+      <article className="surface-card group flex items-center gap-4 p-4">
         <Link
           href={`/resources/${resource.id}`}
           className={cn(
@@ -341,7 +341,7 @@ function ResourceCard({
       </article>
     );
   return (
-    <article className="surface-card surface-card-interactive group overflow-hidden">
+    <article className="surface-card group overflow-hidden">
       <Link
         href={`/resources/${resource.id}`}
         className={cn(

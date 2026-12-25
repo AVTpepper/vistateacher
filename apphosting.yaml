@@ -76,7 +76,11 @@ env:
     availability:
       - RUNTIME
   - variable: OPENAI_LESSON_MODEL
-    value: gpt-4.1-mini
+    value: gpt-6-luna
+    availability:
+      - RUNTIME
+  - variable: OPENAI_WORKSHEET_MODEL
+    value: gpt-6-luna
     availability:
       - RUNTIME
   - variable: AI_PROVIDER
