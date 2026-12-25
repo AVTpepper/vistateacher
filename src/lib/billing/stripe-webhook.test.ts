@@ -11,7 +11,7 @@ it.each(["TEST", "LIVE"])(
   "accepts only signed %s events from the matching mode",
   async (mode) => {
     const secret = "whsec_local_fixture";
-    const key = mode === "LIVE" ? "sk_live_fixture" : "sk_test_fixture";
+    const key = mode === "LIVE" ? "rk_live_fixture" : "sk_test_fixture";
     vi.stubEnv("STRIPE_MODE", mode);
     vi.stubEnv("STRIPE_SECRET_KEY", key);
     vi.stubEnv("STRIPE_WEBHOOK_SECRET", secret);

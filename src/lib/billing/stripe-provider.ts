@@ -14,12 +14,16 @@ import type {
   PortalSessionInput,
   SubscriptionCancellationInput,
 } from "@/lib/billing/provider";
-import { resolveStripeMode, stripeModeSchema } from "@/lib/billing/stripe-mode";
+import {
+  resolveStripeMode,
+  stripeModeSchema,
+  stripeServerKeySchema,
+} from "@/lib/billing/stripe-mode";
 import type { BillingInterval } from "@/schemas/billing";
 
 const stripeEnvSchema = z.object({
   STRIPE_MODE: stripeModeSchema.default("TEST"),
-  STRIPE_SECRET_KEY: z.string().startsWith("sk_"),
+  STRIPE_SECRET_KEY: stripeServerKeySchema,
   STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_"),
   STRIPE_PRICE_PLUS_MONTHLY: z.string().startsWith("price_").optional(),
   STRIPE_PRICE_PLUS_YEARLY: z.string().startsWith("price_").optional(),
