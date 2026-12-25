@@ -205,6 +205,9 @@ function PlatformShellContent({ account, plan, children }: PlatformShellProps) {
   useEffect(() => {
     if (!mobileOpen) return;
 
+    const screen = window.matchMedia("(min-width: 1024px)");
+    const close = () => setMobileOpen(false);
+    screen.addEventListener("change", close);
     const root = document.documentElement;
     const previousOverflow = root.style.overflow;
     const trigger = mobileTriggerRef.current;
@@ -235,6 +238,7 @@ function PlatformShellContent({ account, plan, children }: PlatformShellProps) {
 
     document.addEventListener("keydown", handleKeyDown);
     return () => {
+      screen.removeEventListener("change", close);
       root.style.overflow = previousOverflow;
       document.removeEventListener("keydown", handleKeyDown);
       trigger?.focus();
@@ -251,21 +255,15 @@ function PlatformShellContent({ account, plan, children }: PlatformShellProps) {
   }, [userMenuOpen]);
 
   const mobileMenu = (
-    <div className="p-3">
-      <div className="border-accent mb-3 border-b pb-3">
-        <GlobalSearch enableShortcut={false} onOpen={closeMobileMenu} />
-      </div>
-      <nav
-        aria-label="Platform navigation"
-        className="grid max-h-[calc(100dvh-5rem)] gap-1 overflow-y-auto"
-      >
+    <div>
+      <nav aria-label="Platform navigation" className="grid gap-1">
         {primaryNavigation.map(({ label, icon: Icon, href, group }, index) => {
           const active = isNavigationActive(href);
           return (
             <Fragment key={href}>
               {(index === 0 ||
                 primaryNavigation[index - 1].group !== group) && (
-                <p className="mt-3 px-3 pb-1 text-xs font-bold tracking-wide text-white/80 uppercase">
+                <p className="text-rust mt-3 px-3 pb-1 text-xs font-bold tracking-wide uppercase">
                   {group}
                 </p>
               )}
@@ -273,20 +271,9 @@ function PlatformShellContent({ account, plan, children }: PlatformShellProps) {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 onClick={closeMobileMenu}
-                className={cn(
-                  "relative flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors",
-                  active
-                    ? "border-accent bg-accent/15 border-r-[3px] text-white"
-                    : "text-white/75 hover:bg-white/8 hover:text-white",
-                )}
+                className="site-menu-link"
               >
-                <Icon
-                  aria-hidden="true"
-                  className={cn(
-                    "size-4.5 shrink-0",
-                    active && "text-sidebar-foreground",
-                  )}
-                />
+                <Icon aria-hidden="true" className="size-5 shrink-0" />
                 <span className="min-w-0 flex-1 truncate">{label}</span>
               </Link>
             </Fragment>
@@ -297,12 +284,7 @@ function PlatformShellContent({ account, plan, children }: PlatformShellProps) {
             href="/admin"
             aria-current={pathname.startsWith("/admin") ? "page" : undefined}
             onClick={closeMobileMenu}
-            className={cn(
-              "relative flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors",
-              pathname.startsWith("/admin")
-                ? "bg-white/12 text-white"
-                : "text-white/75 hover:bg-white/8 hover:text-white",
-            )}
+            className="site-menu-link"
           >
             <ShieldCheck aria-hidden="true" className="size-4.5 shrink-0" />
             <span>Administration</span>
@@ -337,16 +319,11 @@ function PlatformShellContent({ account, plan, children }: PlatformShellProps) {
         aria-modal="true"
         inert={!mobileOpen}
         role="dialog"
-        className={cn(
-          "bg-sidebar fixed top-16 left-0 z-50 max-h-[calc(100dvh-4rem)] w-[calc(100vw-3rem)] max-w-80 overflow-hidden rounded-br-lg shadow-2xl transition-[transform,opacity] duration-200 lg:hidden",
-          mobileOpen
-            ? "translate-y-0 opacity-100"
-            : "pointer-events-none -translate-y-3 opacity-0",
-        )}
+        className="site-menu left-3 lg:hidden"
       >
         {mobileMenu}
       </aside>
-      <header className="bg-sidebar text-sidebar-foreground border-sidebar-border sticky top-0 z-30 shrink-0 border-b">
+      <header className="site-bar z-30 shrink-0">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-4 lg:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-2 lg:hidden">
             <button
@@ -359,7 +336,7 @@ function PlatformShellContent({ account, plan, children }: PlatformShellProps) {
               aria-label={mobileOpen ? "Close menu" : "Open menu"}
               aria-controls="platform-mobile-navigation"
               aria-expanded={mobileOpen}
-              className="grid size-11 place-items-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white lg:hidden"
+              className="site-menu-icon lg:hidden"
             >
               {mobileOpen ? (
                 <X aria-hidden="true" className="size-5" />
@@ -372,14 +349,14 @@ function PlatformShellContent({ account, plan, children }: PlatformShellProps) {
               aria-label="VistaTeacher home"
               className="flex shrink-0 items-center gap-2 lg:hidden"
             >
-              <Wordmark inverse compact />
+              <Wordmark compact />
             </Link>
           </div>
           <Link
             href={SIGNED_IN_HOME}
             className="hidden min-h-11 shrink-0 items-center gap-2.5 rounded-lg lg:flex"
           >
-            <Wordmark inverse />
+            <Wordmark />
           </Link>
           <div className="hidden min-w-0 flex-1 lg:block lg:px-5">
             <GlobalSearch />
@@ -407,7 +384,7 @@ function PlatformShellContent({ account, plan, children }: PlatformShellProps) {
                 aria-controls="profile-navigation"
                 aria-expanded={userMenuOpen}
                 aria-haspopup="true"
-                className="grid size-11 place-items-center rounded-xl ring-2 ring-white/25 transition-colors hover:ring-white/60"
+                className="ring-wine/10 hover:ring-wine/30 grid size-11 place-items-center rounded-xl ring-2 transition-colors"
               >
                 <UserAvatar
                   name={account.displayName}
@@ -541,36 +518,30 @@ function PlatformShellContent({ account, plan, children }: PlatformShellProps) {
         </div>
         <nav
           aria-label="Primary platform navigation"
-          className="border-sidebar-border hidden border-t lg:block"
+          className="hidden lg:block"
         >
-          <div className="mx-auto flex max-w-7xl flex-wrap justify-center gap-x-6 gap-y-2 px-6 pt-2">
+          <div className="mx-auto flex max-w-7xl justify-center gap-2 px-3 pb-2">
             {(["Overview", "Community", "Teaching tools"] as const).map(
               (group) => (
                 <div key={group} role="group" aria-label={group}>
-                  <p className="px-2 text-xs font-semibold text-white/70">
-                    {group}
-                  </p>
-                  <div className="flex flex-wrap">
+                  <p className="sr-only">{group}</p>
+                  <div className="flex gap-0.5">
                     {primaryNavigation
                       .filter((item) => item.group === group)
-                      .map(({ label, href }) => {
+                      .map(({ label, href, icon: Icon }) => {
                         const active = isNavigationActive(href);
                         return (
                           <Link
                             key={href}
                             href={href}
                             aria-current={active ? "page" : undefined}
-                            className={cn(
-                              "relative flex min-h-11 items-center px-2 text-sm font-semibold transition-colors",
-                              active
-                                ? "text-white"
-                                : "text-white/75 hover:text-white",
-                            )}
+                            className="site-menu-link gap-1.5 px-2 xl:px-3"
                           >
+                            <Icon
+                              className="hidden size-4 xl:block"
+                              aria-hidden
+                            />
                             {label}
-                            {active && (
-                              <span className="bg-accent absolute inset-x-2 bottom-0 h-0.5 rounded-t" />
-                            )}
                           </Link>
                         );
                       })}

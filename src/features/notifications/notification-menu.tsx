@@ -96,7 +96,7 @@ export function NotificationMenu({ onOpen }: { onOpen?: () => void }) {
             void refresh();
           }
         }}
-        className="relative grid size-11 shrink-0 place-items-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white"
+        className="site-menu-icon relative"
       >
         <Bell aria-hidden="true" className="size-4.5" />
         {unread > 0 && (

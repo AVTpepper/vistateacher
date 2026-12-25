@@ -27,7 +27,7 @@ export function AdminNavigation() {
   return (
     <nav
       aria-label="Administration"
-      className="flex gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain"
+      className="grid grid-cols-2 gap-1 sm:grid-cols-3 xl:flex"
     >
       {navigation.map(([label, href, Icon]) => {
         const active =
@@ -40,11 +40,11 @@ export function AdminNavigation() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "hover:bg-muted flex h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-xs font-bold",
-              active && "bg-secondary text-primary",
+              "hover:bg-muted flex h-11 shrink-0 items-center gap-2 rounded-2xl px-3 text-xs font-bold",
+              active && "bg-primary text-primary-foreground hover:bg-primary",
             )}
           >
-            <Icon aria-hidden="true" className="text-primary size-4" />
+            <Icon aria-hidden="true" className="size-4" />
             {label}
           </Link>
         );

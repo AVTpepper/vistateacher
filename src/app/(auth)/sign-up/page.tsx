@@ -1,3 +1,4 @@
+import { getControls } from "@/lib/admin/management";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -18,6 +19,18 @@ export default async function SignUpPage({
   }>;
 }) {
   const params = await searchParams;
+  if ((await getControls()).signupsPaused)
+    return (
+      <>
+        <h1 className="font-serif text-3xl">Registration is paused</h1>
+        <p className="my-4">
+          Please check back later. Existing members can still sign in.
+        </p>
+        <Link className="underline" href="/sign-in">
+          Sign in
+        </Link>
+      </>
+    );
   const planIntent = parsePlanIntent(params.plan, params.interval);
   const returnTo = safeReturnTo(
     Array.isArray(params.returnTo) ? params.returnTo[0] : params.returnTo,
