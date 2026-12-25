@@ -4,25 +4,50 @@ test("renders the VistaTeacher marketing foundation", async ({ page }) => {
   await page.goto("/");
 
   await expect(
-    page.getByRole("heading", { name: "Find your people in education." }),
+    page.getByRole("heading", { name: "A staffroom beyond your school." }),
   ).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "Main navigation" }),
   ).toBeVisible();
-  await expect(page.getByAltText("A bright, active classroom")).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Create account" }).first(),
+    page.getByAltText(
+      "Two teachers folding coloured paper strips together in a classroom",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Join free" }).first(),
   ).toBeVisible();
   await expect(page).toHaveTitle(/VistaTeacher/);
-  const homepagePlus = page
-    .locator("#pricing")
-    .getByRole("link", { name: "Choose Plus" });
-  await expect(homepagePlus).toHaveAttribute(
-    "href",
-    "/sign-up?plan=plus&interval=month",
-  );
-  await expect(page.getByText("Be a founding teacher.")).toBeVisible();
-  await expect(page.getByText(/20 lessons and 20 worksheets/)).toBeVisible();
+
+  await expect(
+    page.getByRole("link", { name: "Compare plans" }),
+  ).toHaveAttribute("href", "/pricing");
+  await expect(page.getByText("Become a founding teacher")).toBeVisible();
+  await page.getByRole("link", { name: "Try a lesson" }).click();
+  const sample = page.locator("#sample");
+  await expect(
+    sample.getByRole("button", { name: "Previous slide" }),
+  ).toBeDisabled();
+  await sample.getByRole("button", { name: "Next slide" }).click();
+  await expect(
+    sample.getByRole("heading", { name: "Make the pieces" }),
+  ).toBeVisible();
+  await sample
+    .getByRole("button", { name: "Lesson plan", exact: true })
+    .click();
+  await expect(
+    sample.getByText("Comparing unit fractions").first(),
+  ).toBeVisible();
+  await sample.getByRole("button", { name: "Worksheet", exact: true }).click();
+  await expect(
+    sample.getByRole("button", { name: "Print worksheet" }),
+  ).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(
+    page.getByRole("heading", { name: "Which piece is bigger?" }),
+  ).toBeVisible();
+  await expect(page.getByRole("banner")).toHaveCount(0);
+  await page.emulateMedia({ media: "screen" });
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -30,7 +55,9 @@ test("renders the VistaTeacher marketing foundation", async ({ page }) => {
   ).toBe(true);
   expect(
     await page
-      .getByAltText("A bright, active classroom")
+      .getByAltText(
+        "Two teachers folding coloured paper strips together in a classroom",
+      )
       .evaluate((image: HTMLImageElement) => image.naturalWidth > 0),
   ).toBe(true);
 

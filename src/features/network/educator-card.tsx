@@ -14,7 +14,7 @@ export function EducatorCard({
 }) {
   const { profile, connectionStatus, connectionDirection } = result;
   return (
-    <article className="surface-card surface-card-interactive group overflow-hidden">
+    <article className="surface-card group overflow-hidden">
       <div className="from-primary/25 via-sidebar-primary/15 to-accent/10 relative h-24 bg-linear-to-br">
         <div className="absolute bottom-0 left-4 translate-y-1/2">
           <div className="relative">

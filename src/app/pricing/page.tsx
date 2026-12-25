@@ -93,7 +93,7 @@ export default async function PricingPage({
                 className={
                   plan.id === "plus"
                     ? "surface-card-featured p-7 md:row-span-5 md:grid md:grid-rows-subgrid"
-                    : "surface-card surface-card-interactive p-7 md:row-span-5 md:grid md:grid-rows-subgrid"
+                    : "surface-card p-7 md:row-span-5 md:grid md:grid-rows-subgrid"
                 }
               >
                 <h2 className="font-serif text-3xl tracking-tight">

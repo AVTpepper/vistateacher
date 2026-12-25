@@ -260,19 +260,26 @@ html:has(.marketing-flow) {
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f4f3ee;
-  --foreground: #2a211c;
+  --cream: #fff6e9;
+  --wine: #54142e;
+  --ink: #45162a;
+  --rust: #ae4227;
+  --sage: #d7ebd8;
+  --apricot: #ffcb84;
+  --terracotta: #dc623e;
+  --background: #faf7f2;
+  --foreground: #35202a;
   --card: #fffcf8;
-  --card-foreground: #2a211c;
+  --card-foreground: #35202a;
   --popover: #fffcf8;
-  --popover-foreground: #2a211c;
-  --primary: #4b2638;
+  --popover-foreground: #35202a;
+  --primary: #601434;
   --primary-foreground: #ffffff;
-  --secondary: #d5e597;
-  --secondary-foreground: #2a211c;
+  --secondary: var(--sage);
+  --secondary-foreground: #35202a;
   --muted: #f3ebe3;
-  --muted-foreground: #4b3a31;
-  --accent: #d97d52;
+  --muted-foreground: #64505a;
+  --accent: #ff966e;
   --accent-foreground: #3b1729;
   --accent-readable: #843617;
   --destructive: #9f211a;
@@ -280,10 +287,10 @@ html:has(.marketing-flow) {
   --success: #2f5705;
   --violet: #7a6f9b;
   --amber: #9a4b00;
-  --border: #d4c5b9;
+  --border: #d9ccc5;
   --input-background: #fffcf8;
   --ring: #843617;
-  --sidebar: #550527;
+  --sidebar: var(--wine);
   --sidebar-foreground: #f4f3ee;
   --sidebar-primary: #843617;
   --sidebar-border: rgba(244, 243, 238, 0.12);
@@ -311,7 +318,7 @@ html:has(.marketing-flow) {
   --primary-foreground: #271721;
   --secondary: #c4d577;
   --secondary-foreground: #1a1510;
-  --muted: #2a211c;
+  --muted: #35202a;
   --muted-foreground: #b8a497;
   --accent: #f5a878;
   --accent-foreground: #2a1410;
@@ -321,7 +328,7 @@ html:has(.marketing-flow) {
   --success: #9bac5a;
   --violet: #9d95b5;
   --border: #3d322b;
-  --input-background: #2a211c;
+  --input-background: #35202a;
   --ring: #f5a878;
   --sidebar: #8b5a6f;
   --sidebar-foreground: #f4ebe3;
@@ -340,6 +347,13 @@ html:has(.marketing-flow) {
 }
 
 @theme inline {
+  --color-cream: var(--cream);
+  --color-wine: var(--wine);
+  --color-ink: var(--ink);
+  --color-rust: var(--rust);
+  --color-sage: var(--sage);
+  --color-apricot: var(--apricot);
+  --color-terracotta: var(--terracotta);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -638,213 +652,47 @@ input[type="file"] {
 }
 
 .platform-shell {
-  background-color: var(--background);
-  background-image:
-    radial-gradient(
-      70rem 28rem at 8% -10%,
-      color-mix(in srgb, var(--accent) 12%, transparent),
-      transparent 60%
-    ),
-    radial-gradient(
-      48rem 24rem at 100% 0%,
-      color-mix(in srgb, var(--primary) 9%, transparent),
-      transparent 55%
-    ),
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--secondary) 62%, var(--background)) 0,
-      var(--background) 22rem
-    );
+  background: var(--background);
 }
-
-.journey-timeline {
-  position: relative;
-}
-
-.journey-timeline-track {
-  position: absolute;
-  inset-inline: 1.25rem;
-  top: 1.65rem;
-  height: 2px;
-  border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, white 18%, transparent),
-    color-mix(in srgb, var(--accent) 70%, white),
-    color-mix(in srgb, white 18%, transparent)
-  );
-  overflow: hidden;
-}
-
-.journey-timeline-track::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 35%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, white 85%, transparent),
-    transparent
-  );
-  animation: journey-shimmer 2.8s ease-in-out infinite;
-}
-
-.journey-step {
-  position: relative;
-  animation: journey-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.journey-step:nth-child(1) {
-  animation-delay: 80ms;
-}
-.journey-step:nth-child(2) {
-  animation-delay: 180ms;
-}
-.journey-step:nth-child(3) {
-  animation-delay: 280ms;
-}
-.journey-step:nth-child(4) {
-  animation-delay: 380ms;
-}
-
-.journey-step-node {
-  box-shadow:
-    0 0 0 6px color-mix(in srgb, white 10%, transparent),
-    0 10px 24px color-mix(in srgb, #000 18%, transparent);
-  animation: journey-pulse 2.6s ease-in-out infinite;
-}
-
-.journey-step:nth-child(2) .journey-step-node {
-  animation-delay: 0.35s;
-}
-.journey-step:nth-child(3) .journey-step-node {
-  animation-delay: 0.7s;
-}
-.journey-step:nth-child(4) .journey-step-node {
-  animation-delay: 1.05s;
-}
-
-@keyframes journey-shimmer {
-  0% {
-    transform: translateX(-120%);
-  }
-  100% {
-    transform: translateX(340%);
-  }
-}
-
-@keyframes journey-rise {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes journey-pulse {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 6px color-mix(in srgb, white 10%, transparent),
-      0 10px 24px color-mix(in srgb, #000 18%, transparent);
-  }
-  50% {
-    box-shadow:
-      0 0 0 10px color-mix(in srgb, var(--accent) 22%, transparent),
-      0 14px 28px color-mix(in srgb, #000 22%, transparent);
-  }
-}
-
-/* Legacy card selector support while surfaces roll out */
 .platform-shell main :where(.bg-card.border, .surface-card) {
-  border-color: color-mix(in srgb, var(--border) 78%, transparent);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
 }
-
-.platform-shell
-  main
-  :where(
-    a.bg-card,
-    button.bg-card,
-    .group.bg-card,
-    a.surface-card-interactive,
-    button.surface-card-interactive,
-    .surface-card-interactive
-  ) {
-  transition:
-    transform 180ms ease,
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    background-color 180ms ease,
-    color 180ms ease;
+.platform-shell main :where(h1, h2) {
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
-
-.platform-shell
-  main
-  :where(
-    a.bg-card,
-    button.bg-card,
-    .group.bg-card,
-    a.surface-card-interactive,
-    button.surface-card-interactive,
-    .surface-card-interactive
-  ):hover {
-  border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
-  box-shadow: var(--shadow-md);
-  transform: translateY(-2px);
+.platform-shell main :where(a.bg-card, button.bg-card):hover {
+  border-color: color-mix(in srgb, var(--primary) 36%, var(--border));
 }
-
-.platform-shell
-  main
-  :where(
-    a.bg-card,
-    button.bg-card,
-    .group.bg-card,
-    a.surface-card-interactive,
-    button.surface-card-interactive,
-    .surface-card-interactive
-  ):focus-visible,
-.platform-shell
-  main
-  :where(.group.bg-card, .surface-card-interactive):focus-within {
-  border-color: color-mix(in srgb, var(--ring) 65%, var(--border));
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--ring) 16%, transparent),
-    var(--shadow-md);
+@layer components {
+  .story-pair {
+    @apply mx-auto grid w-[88%] max-w-[550px] items-center gap-9 py-9 lg:max-w-[1120px] lg:gap-[6%] lg:py-16;
+  }
+  .story-label {
+    @apply mb-4 text-xs font-bold tracking-[.13em] uppercase;
+  }
+  .story-heading {
+    @apply font-serif text-[clamp(2.375rem,3.8vw,3.5rem)] leading-[1.06] tracking-tight text-balance;
+  }
+  .lesson-page {
+    @apply grid gap-4 leading-relaxed;
+  }
+  .lesson-page h3 {
+    @apply font-serif text-3xl leading-tight tracking-tight;
+  }
 }
-
-.platform-shell main :where(a.bg-primary, button.bg-primary) {
-  box-shadow: 0 8px 18px color-mix(in srgb, var(--primary) 24%, transparent);
-  transition:
-    transform 160ms ease,
-    box-shadow 160ms ease,
-    background-color 160ms ease;
+@media (prefers-reduced-motion: no-preference) {
+  .story-photo,
+  .lesson-page {
+    animation: story-appear 0.35s ease-out;
+  }
 }
-
-.platform-shell main :where(a.bg-primary, button.bg-primary):hover {
-  box-shadow: 0 12px 24px color-mix(in srgb, var(--primary) 30%, transparent);
-  transform: translateY(-1px);
+@keyframes story-appear {
+  from {
+    opacity: 0.25;
+    translate: 0 8px;
+  }
 }
-
-.platform-shell main .resource-input {
-  background: color-mix(in srgb, var(--card) 88%, var(--secondary));
-  border-color: color-mix(in srgb, var(--border) 78%, transparent);
-}
-
-.platform-shell main .resource-input:focus {
-  background: var(--card);
-  border-color: color-mix(in srgb, var(--ring) 70%, var(--border));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 15%, transparent);
-}
-
-.platform-shell main > * {
-  animation: platform-reveal 260ms ease-out both;
-}
-
 .messages-shell {
   height: calc(100dvh - 4rem);
   min-height: 0;
@@ -864,15 +712,6 @@ input[type="file"] {
   }
 }
 
-@keyframes platform-reveal {
-  from {
-    transform: translateY(5px);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -881,26 +720,5 @@ input[type="file"] {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-
-  .surface-card-interactive:hover,
-  .platform-shell
-    main
-    :where(
-      a.bg-card,
-      button.bg-card,
-      .group.bg-card,
-      a.surface-card-interactive,
-      button.surface-card-interactive,
-      .surface-card-interactive
-    ):hover,
-  .platform-shell main :where(a.bg-primary, button.bg-primary):hover {
-    transform: none;
-  }
-
-  .journey-timeline-track::after,
-  .journey-step,
-  .journey-step-node {
-    animation: none !important;
   }
 }

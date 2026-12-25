@@ -431,7 +431,7 @@ function InteractivePostCard({
         }}
         trigger={false}
       />
-      <article className="surface-card surface-card-interactive overflow-hidden">
+      <article className="surface-card overflow-hidden">
         <header className="flex items-start gap-3 p-4 pb-3">
           <ProfileIdentityLink
             uid={post.author.uid}

@@ -331,7 +331,7 @@ function CategoryCard({ category }: { category: ForumCategory }) {
 
 function ThreadRow({ thread }: { thread: ForumThreadSummary }) {
   return (
-    <article className="surface-card surface-card-interactive group p-4">
+    <article className="surface-card group p-4">
       <div className="flex items-start gap-3">
         <ProfileIdentityLink
           uid={thread.author.uid}

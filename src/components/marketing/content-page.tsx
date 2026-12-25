@@ -1,3 +1,4 @@
+import { SectionWave } from "./section-wave";
 import { getCurrentAccount } from "@/lib/auth/session";
 import { SessionAwareSiteShell } from "@/components/shared/session-aware-site-shell";
 
@@ -17,17 +18,15 @@ export async function ContentPage({
   const smallHeader = compact || Boolean(await getCurrentAccount());
   return (
     <SessionAwareSiteShell>
-      <header className="border-b">
+      <header className={smallHeader ? "bg-secondary/50" : "bg-cream text-ink"}>
         <div
           className={
             smallHeader
               ? "mx-auto max-w-5xl px-5 py-7 lg:px-8"
-              : "mx-auto max-w-5xl px-5 py-16 lg:px-8 lg:py-24"
+              : "mx-auto max-w-5xl px-5 py-10 lg:px-8 lg:py-14"
           }
         >
-          <p className="text-primary font-mono text-xs font-bold uppercase">
-            {eyebrow}
-          </p>
+          <p className="story-label text-accent-readable">{eyebrow}</p>
           <h1
             className={
               smallHeader
@@ -48,11 +47,12 @@ export async function ContentPage({
           </p>
         </div>
       </header>
+      {!smallHeader && <SectionWave className="bg-cream text-background" />}
       <div
         className={
           smallHeader
             ? "mx-auto max-w-5xl px-5 py-6 lg:px-8"
-            : "mx-auto max-w-5xl px-5 py-14 lg:px-8 lg:py-20"
+            : "mx-auto max-w-5xl px-5 py-9 lg:px-8 lg:py-12"
         }
       >
         {children}

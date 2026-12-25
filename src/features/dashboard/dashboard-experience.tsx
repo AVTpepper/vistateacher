@@ -7,7 +7,6 @@ import {
   CreditCard,
   Download,
   Eye,
-  FileText,
   Heart,
   LayoutDashboard,
   Lock,
@@ -17,9 +16,11 @@ import {
   TrendingUp,
   WandSparkles,
 } from "lucide-react";
+import { TeachingShortcuts } from "@/components/platform/teaching-shortcuts";
 import Link from "next/link";
 
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { cn } from "@/lib/utils";
 import {
   LimitUpgradeNotice,
   type UpgradePromptReason,
@@ -104,11 +105,6 @@ export function DashboardExperience({
   const allowance = dashboard.quotas.find(
     (quota) => quota.label === "AI actions",
   );
-  const insight = dashboard.recommendations.resources[0]
-    ? `${dashboard.recommendations.resources[0].title} matches your teaching interests.`
-    : dashboard.recommendations.discussions[0]
-      ? `A new discussion in ${dashboard.recommendations.discussions[0].category.name} is active now.`
-      : "Your teaching workspace is ready for the next idea.";
   const metrics = [
     {
       label: "Profile views",
@@ -157,104 +153,170 @@ export function DashboardExperience({
       : [];
 
   return (
-    <div
-      data-testid="dashboard"
-      className="page-container max-w-6xl space-y-6 sm:space-y-8"
-    >
-      <section className="bg-sidebar relative max-w-full min-w-0 overflow-hidden rounded-xl px-4 py-6 text-white sm:px-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-          <UserAvatar
-            name={dashboard.viewer.displayName}
-            photoURL={dashboard.viewer.photoURL}
-            className="size-14 rounded-xl text-base ring-2 ring-white/20"
-          />
-          <div className="min-w-0 flex-1">
-            <h1 className="font-serif text-2xl">
-              Welcome back, {dashboard.viewer.firstName}.
-            </h1>
-            <p className="mt-1 max-w-2xl text-sm leading-6 text-white/80">
-              {insight}
-            </p>
-          </div>
-          {allowance?.limit != null && (
-            <Link
-              href="/settings/billing"
-              className="rounded-xl border border-white/25 px-4 py-3 text-sm hover:bg-white/10"
-            >
-              <span className="block font-bold">
-                {Math.max(allowance.limit - allowance.used, 0)} of{" "}
-                {allowance.limit} AI actions left
-              </span>
-              <span className="text-xs text-white/85">
-                Resets{" "}
-                {new Intl.DateTimeFormat("en", {
-                  month: "short",
-                  day: "numeric",
-                  timeZone: "UTC",
-                }).format(new Date(dashboard.resetsAt))}{" "}
-                at 00:00 UTC
-              </span>
-            </Link>
+    <div data-testid="dashboard" className="page-container max-w-6xl space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="min-w-0 font-serif text-3xl break-words sm:text-4xl">
+          Welcome back, {dashboard.viewer.firstName}.
+        </h1>
+        {allowance?.limit != null && (
+          <Link
+            href="/settings/billing"
+            className="text-muted-foreground text-sm font-semibold hover:underline"
+          >
+            {Math.max(allowance.limit - allowance.used, 0)} of {allowance.limit}{" "}
+            AI actions left
+          </Link>
+        )}
+      </header>
+      <TeachingShortcuts dashboard />
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section
+          className={cn(
+            "surface-card min-w-0 p-4 sm:p-5",
+            dashboard.recommendations.posts.length > 0 && "lg:row-span-2",
           )}
-        </div>
-      </section>
-
-      <nav
-        aria-label="Dashboard quick actions"
-        className="grid grid-cols-2 gap-3 sm:grid-cols-4"
-      >
-        {[
-          {
-            href: "/ai-lessons",
-            label: "Build a lesson",
-            detail: "Structured AI planning",
-            icon: Sparkles,
-            tone: "text-accent-readable bg-accent/10",
-          },
-          {
-            href: "/resources/new",
-            label: "Share a resource",
-            detail: "Support other teachers",
-            icon: BookOpen,
-            tone: "text-primary bg-primary/10",
-          },
-          {
-            href: "/worksheets/new",
-            label: "Create a worksheet",
-            detail: "Practice and answer keys",
-            icon: FileText,
-            tone: "text-success bg-success/10",
-          },
-          {
-            href: "/forum/new",
-            label: "Start a discussion",
-            detail: "Ask fellow educators",
-            icon: MessageCircle,
-            tone: "text-violet bg-violet/10",
-          },
-        ].map((action) => {
-          const Icon = action.icon;
-          return (
-            <Link
-              key={action.href}
-              href={action.href}
-              className="surface-card surface-card-interactive group max-w-full min-w-0 p-3 sm:p-4"
-            >
-              <span
-                className={`grid size-9 place-items-center rounded-lg transition-transform duration-200 group-hover:scale-110 ${action.tone}`}
-              >
-                <Icon className="size-4" />
-              </span>
-              <span className="mt-3 block text-sm font-bold break-words">
-                {action.label}
-              </span>
-              <span className="text-muted-foreground mt-0.5 block text-xs break-words">
-                {action.detail}
-              </span>
-            </Link>
-          );
-        })}
-      </nav>
+        >
+          <SectionHeading
+            title="Recent community posts"
+            href="/app"
+            action="Full feed"
+          />
+          <div className="divide-y">
+            {dashboard.recommendations.posts.length ? (
+              dashboard.recommendations.posts.map((post) => (
+                <Link
+                  key={post.id}
+                  href={`/post/${post.id}`}
+                  className="hover:bg-muted/50 block max-w-full min-w-0 px-2 py-3"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <UserAvatar
+                      name={post.author.displayName}
+                      photoURL={post.author.photoURL}
+                      className="size-7 rounded-full text-[9px]"
+                    />
+                    <span className="truncate text-xs font-bold">
+                      {post.author.displayName}
+                    </span>
+                  </div>
+                  <p className="mt-3 line-clamp-3 text-sm leading-6">
+                    {post.content}
+                  </p>
+                  <div className="text-muted-foreground mt-3 flex gap-3 text-xs">
+                    <span className="flex items-center gap-1">
+                      <Heart className="size-3" />
+                      {post.likeCount}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <MessageCircle className="size-3" />
+                      {post.commentCount}
+                    </span>
+                  </div>
+                </Link>
+              ))
+            ) : (
+              <EmptyLine>
+                No posts yet.{" "}
+                <Link
+                  className="font-bold underline"
+                  href="/network?view=suggestions"
+                >
+                  Find teachers to follow
+                </Link>{" "}
+                or{" "}
+                <Link className="font-bold underline" href="/app">
+                  share a classroom idea
+                </Link>
+                .
+              </EmptyLine>
+            )}
+          </div>
+        </section>
+        <section className="surface-card max-w-full min-w-0 p-4 sm:p-5">
+          <SectionHeading
+            title="Shared resources"
+            href="/resources"
+            action="Browse all"
+          />
+          <div className="divide-y">
+            {dashboard.recommendations.resources.length ? (
+              dashboard.recommendations.resources.map((resource) => (
+                <Link
+                  key={resource.id}
+                  href={`/resources/${resource.id}`}
+                  className="group flex max-w-full min-w-0 items-center gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <span className="bg-primary/10 grid size-10 shrink-0 place-items-center rounded-lg">
+                    <BookOpen className="text-primary size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="group-hover:text-primary block truncate text-sm font-bold">
+                      {resource.title}
+                    </span>
+                    <span className="text-muted-foreground block truncate text-xs">
+                      {resource.author.displayName} · {resource.gradeLevel}
+                    </span>
+                  </span>
+                  <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs">
+                    <Star className="text-amber fill-amber size-3" />
+                    {resource.ratingAverage.toFixed(1)}
+                  </span>
+                </Link>
+              ))
+            ) : (
+              <EmptyLine>
+                No recommendations yet.{" "}
+                <Link className="font-bold underline" href="/resources/new">
+                  Share a resource
+                </Link>{" "}
+                to help another teacher get started.
+              </EmptyLine>
+            )}
+          </div>
+        </section>
+        <section
+          className={cn(
+            "surface-card min-w-0 p-4 sm:p-5",
+            !dashboard.recommendations.posts.length && "lg:col-span-2",
+          )}
+        >
+          <SectionHeading
+            title="Forum discussions"
+            href="/forum"
+            action="Go to forum"
+          />
+          <div className="divide-y">
+            {dashboard.recommendations.discussions.length ? (
+              dashboard.recommendations.discussions.map((thread) => (
+                <Link
+                  key={thread.id}
+                  href={`/forum/${thread.id}`}
+                  className="group block py-3 first:pt-0 last:pb-0"
+                >
+                  <span className="group-hover:text-primary line-clamp-2 text-sm font-bold">
+                    {thread.title}
+                  </span>
+                  <span className="text-muted-foreground mt-1.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                    <span className="flex items-center gap-1">
+                      <MessageCircle className="size-3" />
+                      {thread.replyCount}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Heart className="size-3" />
+                      {thread.likeCount}
+                    </span>
+                    <span className="bg-muted max-w-full min-w-0 truncate rounded px-1.5 py-0.5 text-[10px]">
+                      {thread.category.name}
+                    </span>
+                  </span>
+                </Link>
+              ))
+            ) : (
+              <EmptyLine>No active discussions yet.</EmptyLine>
+            )}
+          </div>
+        </section>
+      </div>
 
       {dashboard.actionItems.length > 0 && (
         <section
@@ -301,51 +363,6 @@ export function DashboardExperience({
           </div>
         </section>
       )}
-
-      <section className="surface-card max-w-full min-w-0 p-4 sm:p-5">
-        <SectionHeading
-          title="Recent community posts"
-          href="/app"
-          action="Full feed"
-        />
-        <div className="grid gap-4 md:grid-cols-3">
-          {dashboard.recommendations.posts.length ? (
-            dashboard.recommendations.posts.map((post) => (
-              <Link
-                key={post.id}
-                href={`/post/${post.id}`}
-                className="bg-muted/35 hover:border-primary/20 max-w-full min-w-0 rounded-lg border p-4"
-              >
-                <div className="flex min-w-0 items-center gap-2">
-                  <UserAvatar
-                    name={post.author.displayName}
-                    photoURL={post.author.photoURL}
-                    className="size-7 rounded-full text-[9px]"
-                  />
-                  <span className="truncate text-xs font-bold">
-                    {post.author.displayName}
-                  </span>
-                </div>
-                <p className="mt-3 line-clamp-3 text-sm leading-6">
-                  {post.content}
-                </p>
-                <div className="text-muted-foreground mt-3 flex gap-3 text-xs">
-                  <span className="flex items-center gap-1">
-                    <Heart className="size-3" />
-                    {post.likeCount}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <MessageCircle className="size-3" />
-                    {post.commentCount}
-                  </span>
-                </div>
-              </Link>
-            ))
-          ) : (
-            <EmptyLine>Follow educators to personalize your feed.</EmptyLine>
-          )}
-        </div>
-      </section>
 
       <section className="surface-card max-w-full min-w-0 p-4 sm:p-5">
         <SectionHeading
@@ -403,83 +420,6 @@ export function DashboardExperience({
           )}
         </div>
       </section>
-
-      <div className="grid max-w-full min-w-0 gap-5 lg:grid-cols-2">
-        <section className="surface-card max-w-full min-w-0 p-4 sm:p-5">
-          <SectionHeading
-            title="Recommended resources"
-            href="/resources"
-            action="Browse all"
-          />
-          <div className="divide-y">
-            {dashboard.recommendations.resources.length ? (
-              dashboard.recommendations.resources.map((resource) => (
-                <Link
-                  key={resource.id}
-                  href={`/resources/${resource.id}`}
-                  className="group flex max-w-full min-w-0 items-center gap-3 py-3 first:pt-0 last:pb-0"
-                >
-                  <span className="bg-primary/10 grid size-10 shrink-0 place-items-center rounded-lg">
-                    <BookOpen className="text-primary size-4" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="group-hover:text-primary block truncate text-sm font-bold">
-                      {resource.title}
-                    </span>
-                    <span className="text-muted-foreground block truncate text-xs">
-                      {resource.author.displayName} · {resource.gradeLevel}
-                    </span>
-                  </span>
-                  <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs">
-                    <Star className="text-amber fill-amber size-3" />
-                    {resource.ratingAverage.toFixed(1)}
-                  </span>
-                </Link>
-              ))
-            ) : (
-              <EmptyLine>New recommendations are on the way.</EmptyLine>
-            )}
-          </div>
-        </section>
-
-        <section className="surface-card max-w-full min-w-0 p-4 sm:p-5">
-          <SectionHeading
-            title="Hot in the forum"
-            href="/forum"
-            action="Go to forum"
-          />
-          <div className="divide-y">
-            {dashboard.recommendations.discussions.length ? (
-              dashboard.recommendations.discussions.map((thread) => (
-                <Link
-                  key={thread.id}
-                  href={`/forum/${thread.id}`}
-                  className="group block py-3 first:pt-0 last:pb-0"
-                >
-                  <span className="group-hover:text-primary line-clamp-2 text-sm font-bold">
-                    {thread.title}
-                  </span>
-                  <span className="text-muted-foreground mt-1.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                    <span className="flex items-center gap-1">
-                      <MessageCircle className="size-3" />
-                      {thread.replyCount}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Heart className="size-3" />
-                      {thread.likeCount}
-                    </span>
-                    <span className="bg-muted max-w-full min-w-0 truncate rounded px-1.5 py-0.5 text-[10px]">
-                      {thread.category.name}
-                    </span>
-                  </span>
-                </Link>
-              ))
-            ) : (
-              <EmptyLine>No active discussions yet.</EmptyLine>
-            )}
-          </div>
-        </section>
-      </div>
 
       <section aria-labelledby="analytics-heading">
         <div className="mb-3 flex min-w-0 items-end justify-between gap-3">
@@ -602,6 +542,13 @@ export function DashboardExperience({
               {dashboard.plan === "plus"
                 ? "Plus membership"
                 : "Community membership"}
+              {" · "}Usage resets{" "}
+              {new Intl.DateTimeFormat("en", {
+                month: "short",
+                day: "numeric",
+                timeZone: "UTC",
+              }).format(new Date(dashboard.resetsAt))}{" "}
+              at 00:00 UTC
             </p>
           </div>
           <LayoutDashboard className="text-primary size-5" />
