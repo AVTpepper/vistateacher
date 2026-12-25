@@ -232,6 +232,9 @@ class StripeBillingProvider implements BillingProvider {
       signature,
       this.env.STRIPE_WEBHOOK_SECRET,
     );
+    if (event.livemode !== (this.env.STRIPE_MODE === "LIVE")) {
+      throw new Error("Stripe webhook mode does not match the deployment.");
+    }
     const createdAt = new Date(event.created * 1_000);
 
     if (event.type === "checkout.session.completed") {
