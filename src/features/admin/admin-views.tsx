@@ -12,7 +12,6 @@ import type {
   AdminContentRow,
   AdminOverview,
   AdminReportRow,
-  AdminUserRow,
   AdminVerificationRow,
 } from "@/lib/admin/server";
 import { cn } from "@/lib/utils";
@@ -101,42 +100,6 @@ export function AdminOverviewView({ overview }: { overview: AdminOverview }) {
         </div>
       </section>
     </div>
-  );
-}
-
-export function AdminUsersView({ users }: { users: AdminUserRow[] }) {
-  return (
-    <AdminTable headings={["Educator", "Role", "Plan", "Status", "Action"]}>
-      {users.map((user) => (
-        <tr key={user.uid} className="border-b last:border-0">
-          <td className="px-4 py-3">
-            <p className="font-bold">{user.displayName}</p>
-            <p className="text-muted-foreground mt-1 text-xs">
-              {user.school || user.uid}
-            </p>
-          </td>
-          <td className="px-4 py-3 text-sm">{user.role.replace("_", " ")}</td>
-          <td className="px-4 py-3 text-sm capitalize">{user.plan}</td>
-          <td className="px-4 py-3">
-            <Status value={user.status} />
-          </td>
-          <td className="px-4 py-3 text-right">
-            {user.role !== "platform_admin" && user.status !== "deleted" && (
-              <AdminActionButton
-                label={user.status === "active" ? "Suspend" : "Reactivate"}
-                title={`${user.status === "active" ? "Suspend" : "Reactivate"} ${user.displayName}?`}
-                variant={user.status === "active" ? "destructive" : "outline"}
-                action={{
-                  action: "user.status",
-                  targetId: user.uid,
-                  status: user.status === "active" ? "suspended" : "active",
-                }}
-              />
-            )}
-          </td>
-        </tr>
-      ))}
-    </AdminTable>
   );
 }
 

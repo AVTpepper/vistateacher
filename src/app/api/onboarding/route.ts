@@ -1,3 +1,4 @@
+import { siteControlsPath } from "@/schemas/management";
 import { FieldValue } from "firebase-admin/firestore";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -56,17 +57,20 @@ export async function POST(request: NextRequest) {
   const input = parsed.data;
   const db = adminDb();
   try {
-    await db.runTransaction(async (transaction) => {
+    const accepted = await db.runTransaction(async (transaction) => {
       const profileRef = db.doc(`users/${account.uid}`);
       const privateRef = db.doc(`userPrivate/${account.uid}`);
       const subscriptionRef = db.doc(`subscriptions/${account.uid}`);
-      const [profile, privateUser, subscription, deletionJob] =
+      const [profile, privateUser, subscription, deletionJob, controls] =
         await transaction.getAll(
           profileRef,
           privateRef,
           subscriptionRef,
           db.doc(`accountDeletions/${account.uid}`),
+          db.doc(siteControlsPath),
         );
+      if (!profile.exists && controls?.data()?.signupsPaused === true)
+        return false;
       const now = FieldValue.serverTimestamp();
       const plan = planPrivateUserRepair(
         privateUser.data(),
@@ -141,7 +145,13 @@ export async function POST(request: NextRequest) {
           updatedAt: now,
         });
       }
+      return true;
     });
+    if (!accepted)
+      return NextResponse.json(
+        { error: "Registration is paused. Please try again later." },
+        { status: 403 },
+      );
   } catch (error) {
     if (error instanceof PrivateRecoveryError)
       return NextResponse.json(

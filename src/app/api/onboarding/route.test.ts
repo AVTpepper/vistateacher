@@ -87,6 +87,7 @@ it("reads the deletion job before atomically initializing complete new-account r
       "userPrivate/verified-owner",
       "subscriptions/verified-owner",
       "accountDeletions/verified-owner",
+      "siteControls/current",
     ],
   ]);
   expect(state.writes.map((write) => write.path)).toEqual([
@@ -104,7 +105,14 @@ it("reads the deletion job before atomically initializing complete new-account r
   });
 });
 
+it("blocks new profiles during a registration pause without writing partial records", async () => {
+  state.documents.set("siteControls/current", { signupsPaused: true });
+  expect((await POST(request())).status).toBe(403);
+  expect(state.writes).toEqual([]);
+});
+
 it("repairs repeated onboarding without replacing public data, subscription or valid private choices", async () => {
+  state.documents.set("siteControls/current", { signupsPaused: true });
   state.documents.set("users/verified-owner", { status: "active" });
   state.documents.set("subscriptions/verified-owner", { plan: "plus" });
   state.documents.set("userPrivate/verified-owner", {

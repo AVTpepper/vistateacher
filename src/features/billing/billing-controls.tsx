@@ -13,6 +13,7 @@ export interface BillingView {
   effectivePlan: "free" | "plus";
   lifecycle:
     | "free"
+    | "complimentary"
     | "vista_trial"
     | "active"
     | "trialing"
@@ -152,6 +153,7 @@ function LifecycleMessage({
 }) {
   const messages: Record<BillingView["lifecycle"], string> = {
     free: "You are using VistaTeacher Community. Your membership fee is $0.",
+    complimentary: "Your Plus access is complimentary. You won’t be charged.",
     vista_trial: `Your temporary Plus access is active${trialEnd ? ` through ${trialEnd}` : ""}.`,
     active: billing.cancelAtPeriodEnd
       ? `Your Plus access continues${periodEnd ? ` through ${periodEnd}` : " until the billing period ends"}.`

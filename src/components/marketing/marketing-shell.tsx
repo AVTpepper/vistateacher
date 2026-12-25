@@ -1,9 +1,9 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import { Menu, X, BookOpen, HeartHandshake, CircleHelp } from "lucide-react";
 import { Wordmark } from "@/components/shared/wordmark";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,11 @@ import { SIGNED_IN_HOME } from "@/lib/auth/policy";
 import { hrefWithReturnTo } from "@/lib/auth/return-to";
 import { parsePlanIntent, planIntentHref } from "@/lib/billing/plan-intent";
 
+const publicLinks = [
+  { href: "/about", label: "About", icon: HeartHandshake },
+  { href: "/pricing", label: "Pricing", icon: BookOpen },
+  { href: "/help", label: "Help", icon: CircleHelp },
+];
 export function AuthHeader() {
   const params = useSearchParams();
   const intent = parsePlanIntent(
@@ -36,6 +41,7 @@ export function MarketingHeader({
   signInHref?: string;
   signUpHref?: string;
 }) {
+  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -60,9 +66,13 @@ export function MarketingHeader({
       if (event.key === "Escape") setMenuOpen(false);
     };
 
+    const screen = window.matchMedia("(min-width: 768px)");
+    const close = () => setMenuOpen(false);
+    screen.addEventListener("change", close);
     document.addEventListener("pointerdown", closeOnOutsidePointer);
     document.addEventListener("keydown", closeOnEscape);
     return () => {
+      screen.removeEventListener("change", close);
       root.style.overflow = previousOverflow;
       document.removeEventListener("pointerdown", closeOnOutsidePointer);
       document.removeEventListener("keydown", closeOnEscape);
@@ -70,7 +80,7 @@ export function MarketingHeader({
   }, [menuOpen]);
 
   return (
-    <header className="bg-cream/95 text-ink sticky top-0 z-50 backdrop-blur">
+    <header className="site-bar z-50">
       <nav
         aria-label="Main navigation"
         className="relative mx-auto flex h-16 max-w-6xl items-center justify-between px-5 lg:px-8"
@@ -82,25 +92,17 @@ export function MarketingHeader({
         >
           <Wordmark />
         </Link>
-        <div className="hidden items-center gap-7 text-sm font-semibold md:flex">
-          <Link
-            className="text-ink hover:text-rust flex min-h-11 items-center"
-            href="/about"
-          >
-            About
-          </Link>
-          <Link
-            className="text-ink hover:text-rust flex min-h-11 items-center"
-            href="/pricing"
-          >
-            Pricing
-          </Link>
-          <Link
-            className="text-ink hover:text-rust flex min-h-11 items-center"
-            href="/help"
-          >
-            Help
-          </Link>
+        <div className="hidden items-center gap-2 text-sm font-semibold md:flex">
+          {publicLinks.map(({ href, label }) => (
+            <Link
+              className="site-menu-link"
+              aria-current={pathname === href ? "page" : undefined}
+              href={href}
+              key={href}
+            >
+              {label}
+            </Link>
+          ))}
         </div>
         <div ref={controlsRef} className="flex items-center gap-2">
           {signedIn ? (
@@ -161,37 +163,21 @@ export function MarketingHeader({
           ref={menuRef}
           id="mobile-navigation"
           aria-hidden={!menuOpen}
-          className={
-            "bg-sidebar text-sidebar-foreground fixed top-16 right-0 z-50 grid max-h-[calc(100dvh-4rem)] w-[calc(100vw-3rem)] max-w-80 content-start gap-1 overflow-y-auto rounded-bl-lg p-4 shadow-xl transition-[opacity,visibility] duration-200 ease-out md:hidden " +
-            (menuOpen
-              ? "visible opacity-100"
-              : "pointer-events-none invisible opacity-0")
-          }
+          className="site-menu right-3 md:hidden"
+          inert={!menuOpen}
         >
-          <Link
-            className="rounded-md px-3 py-3 text-sm font-semibold hover:bg-white/10 hover:text-[#ffaaa2]"
-            href="/about"
-            onClick={() => setMenuOpen(false)}
-            tabIndex={menuOpen ? 0 : -1}
-          >
-            About
-          </Link>
-          <Link
-            className="rounded-md px-3 py-3 text-sm font-semibold hover:bg-white/10 hover:text-[#ffaaa2]"
-            href="/pricing"
-            onClick={() => setMenuOpen(false)}
-            tabIndex={menuOpen ? 0 : -1}
-          >
-            Pricing
-          </Link>
-          <Link
-            className="rounded-md px-3 py-3 text-sm font-semibold hover:bg-white/10 hover:text-[#ffaaa2]"
-            href="/help"
-            onClick={() => setMenuOpen(false)}
-            tabIndex={menuOpen ? 0 : -1}
-          >
-            Help
-          </Link>
+          {publicLinks.map(({ label, href, icon: Icon }) => (
+            <Link
+              key={href}
+              className="site-menu-link"
+              aria-current={pathname === href ? "page" : undefined}
+              href={href}
+              onClick={() => setMenuOpen(false)}
+            >
+              <Icon aria-hidden className="size-5" />
+              {label}
+            </Link>
+          ))}
           {signedIn ? (
             <Button
               asChild
@@ -210,7 +196,7 @@ export function MarketingHeader({
             <>
               <Button
                 asChild
-                className="mt-2 w-full border-white/45 bg-white/8 text-white hover:border-white/70 hover:bg-white/15 hover:text-white sm:hidden"
+                className="border-wine bg-wine hover:bg-wine/90 mt-2 w-full text-white hover:text-white sm:hidden"
                 size="sm"
                 variant="outline"
               >

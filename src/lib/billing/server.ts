@@ -35,6 +35,7 @@ export interface BillingState {
   effectivePlan: "free" | "plus";
   lifecycle:
     | "free"
+    | "complimentary"
     | "vista_trial"
     | "active"
     | "trialing"
@@ -114,11 +115,17 @@ function billingState(
       "paused",
       "incomplete",
     ].includes(subscription.status);
-  const lifecycle = trialActive
-    ? "vista_trial"
-    : subscription.stripeSubscriptionId
-      ? subscription.status
-      : "free";
+  const lifecycle =
+    !subscription.stripeSubscriptionId &&
+    subscription.plan === "plus" &&
+    subscription.status === "active" &&
+    !subscription.currentPeriodEnd
+      ? "complimentary"
+      : trialActive
+        ? "vista_trial"
+        : subscription.stripeSubscriptionId
+          ? subscription.status
+          : "free";
 
   return {
     effectivePlan: resolveEffectivePlan(subscription, now),
@@ -212,8 +219,9 @@ export async function createCheckout(
     if (!snapshot.exists) throw new BillingError("subscription-unavailable");
     const subscription = readSubscription(snapshot.data() ?? {});
     if (
-      subscription.stripeSubscriptionId &&
-      !["canceled", "incomplete_expired"].includes(subscription.status)
+      snapshot.data()?.complimentary === true ||
+      (subscription.stripeSubscriptionId &&
+        !["canceled", "incomplete_expired"].includes(subscription.status))
     )
       throw new BillingError("already-subscribed");
     const current = checkout.data();

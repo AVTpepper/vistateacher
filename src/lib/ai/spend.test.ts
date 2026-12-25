@@ -235,6 +235,16 @@ afterEach(() => {
 });
 
 describe("global pilot money ledger", () => {
+  it("stops new lessons and worksheets before reserving funds while AI is paused", async () => {
+    fake.documents.set("siteControls/current", { aiPaused: true });
+    await expect(context("lesson-paused")).rejects.toThrow();
+    await expect(
+      context("sheet-paused", "product", "worksheet"),
+    ).rejects.toThrow();
+    expect(budget().held).toBe(0);
+    fake.documents.set("siteControls/current", { signupsPaused: true });
+    await expect(context("allowed")).resolves.toBeDefined();
+  });
   it("atomically admits only one final reservation across concurrent users/tools", async () => {
     budget().known = CEILING_NANO_USD - CALL_RESERVE_NANO_USD;
     const results = await Promise.allSettled([

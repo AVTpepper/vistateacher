@@ -1,4 +1,5 @@
 import "server-only";
+import { complimentaryChange, type ManagedProfile } from "@/schemas/management";
 
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 
@@ -36,7 +37,8 @@ export interface AdminAuditLog {
   createdAt: string | null;
 }
 
-export interface AdminUserRow {
+export interface AdminUserRow extends ManagedProfile {
+  change: "grant" | "remove" | null;
   uid: string;
   displayName: string;
   role: UserRole;
@@ -129,23 +131,33 @@ export async function getAdminOverview(
 ): Promise<AdminOverview> {
   assertAdmin(actor);
   const db = adminDb();
-  const [stats, audits, reports] = await Promise.all([
-    db.doc("platformStats/current").get(),
-    db.collection("auditLogs").orderBy("createdAt", "desc").limit(12).get(),
-    db
-      .collection("reports")
-      .where("status", "in", ["open", "pending"])
-      .count()
-      .get(),
-  ]);
+  const [stats, audits, reports, users, plus, posts, resources, threads] =
+    await Promise.all([
+      db.doc("platformStats/current").get(),
+      db.collection("auditLogs").orderBy("createdAt", "desc").limit(12).get(),
+      db
+        .collection("reports")
+        .where("status", "in", ["open", "pending"])
+        .count()
+        .get(),
+      ...["users", "subscriptions", "posts", "resources", "forumThreads"].map(
+        (name) =>
+          (name === "subscriptions"
+            ? db.collection(name).where("plan", "==", "plus")
+            : db.collection(name)
+          )
+            .count()
+            .get(),
+      ),
+    ]);
   const data = stats.data() ?? {};
   return {
     totals: {
-      users: count(data.totalUsers),
-      plusSubscribers: count(data.plusSubscribers),
-      posts: count(data.posts),
-      resources: count(data.resources),
-      forumThreads: count(data.forumThreads),
+      users: users.data().count,
+      plusSubscribers: plus.data().count,
+      posts: posts.data().count,
+      resources: resources.data().count,
+      forumThreads: threads.data().count,
       pendingReports: count(reports.data().count),
       pendingVerifications: count(data.pendingVerifications),
     },
@@ -164,18 +176,28 @@ export async function getAdminOverview(
 
 export async function getAdminUsers(
   actor: AdminActor,
+  after?: string,
 ): Promise<AdminUserRow[]> {
   assertAdmin(actor);
   const db = adminDb();
-  const users = await db
-    .collection("users")
-    .orderBy("createdAt", "desc")
-    .limit(50)
+  const cursor =
+    typeof after === "string" && /^[\w-]{1,128}$/.test(after)
+      ? await db.doc("users/" + after).get()
+      : null;
+  const query = db.collection("users").orderBy("createdAt", "desc");
+  const users = await (cursor?.exists ? query.startAfter(cursor) : query)
+    .limit(51)
     .get();
   const subscriptions = users.empty
     ? []
     : await db.getAll(
         ...users.docs.map((document) => db.doc(`subscriptions/${document.id}`)),
+      );
+  const checkouts = users.empty
+    ? []
+    : await db.getAll(
+        ...users.docs.map((doc) => db.doc("checkoutSessions/" + doc.id)),
+        { fieldMask: ["expiresAt"] },
       );
   const plans = new Map(
     subscriptions.map(
@@ -186,7 +208,7 @@ export async function getAdminUsers(
         ] as const,
     ),
   );
-  return users.docs.map((document) => {
+  return users.docs.map((document, index) => {
     const data = document.data();
     const role: UserRole =
       data.role === "platform_admin" || data.role === "school_admin"
@@ -202,6 +224,13 @@ export async function getAdminUsers(
       role,
       status,
       isVerified: data.isVerified === true,
+      city: String(data.city ?? ""),
+      country: String(data.country ?? ""),
+      bio: String(data.bio ?? ""),
+      change: complimentaryChange(
+        subscriptions[index]?.data(),
+        checkouts[index]?.exists ?? false,
+      ),
       plan: plans.get(document.id) ?? "free",
       school: String(data.school ?? ""),
       createdAt: date(data.createdAt),
@@ -470,6 +499,7 @@ export async function performAdminAction(
       if (!snapshot.exists) throw new AdminActionError("not-found");
       if (
         action.targetId === actor.uid ||
+        snapshot.data()?.status === "deleted" ||
         snapshot.data()?.role === "platform_admin"
       ) {
         throw new AdminActionError("protected-target");

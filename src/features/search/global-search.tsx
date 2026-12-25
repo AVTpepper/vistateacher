@@ -101,7 +101,7 @@ export function GlobalSearch({
           }
           className={
             triggerVariant === "icon"
-              ? "grid size-11 shrink-0 place-items-center rounded-xl text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+              ? "site-menu-icon"
               : "bg-muted text-muted-foreground hover:text-foreground flex h-11 w-full max-w-xl items-center gap-2 rounded-xl px-3 text-left text-sm transition-colors"
           }
         >

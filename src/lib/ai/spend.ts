@@ -1,4 +1,5 @@
 import "server-only";
+import { siteControlsPath } from "@/schemas/management";
 import { createHash, randomUUID } from "node:crypto";
 import {
   FieldValue,
@@ -316,7 +317,12 @@ export async function reserve(
   );
   const ref = attemptRef(id);
   const budgetRef = adminDb().doc(BUDGET_PATH);
-  const [budgetDoc, existing] = await transaction.getAll(budgetRef, ref);
+  const [budgetDoc, existing, controls] = await transaction.getAll(
+    budgetRef,
+    ref,
+    adminDb().doc(siteControlsPath),
+  );
+  if (controls?.data()?.aiPaused === true) unavailable();
   const budget = readBudget(budgetDoc.data());
   assertPlanActive(plan, budget);
   if (existing.exists) {

@@ -486,3 +486,64 @@ test("lets a platform administrator resolve and audit a report", async ({
   ).toBeVisible();
   await expectNoPageOverflow(page);
 });
+
+test("administrator controls protect paid plans and separate AI from registration", async ({
+  page,
+}, info) => {
+  test.skip(
+    info.project.name !== "chromium" ||
+      process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS !== "true" ||
+      Boolean(process.env.PLAYWRIGHT_BASE_URL),
+  );
+  await signIn(page, "admin@vista.local");
+  await page.goto("/admin");
+  async function confirm(label: string, fields: Record<string, string> = {}) {
+    await page.getByRole("button", { name: label, exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    for (const [name, value] of Object.entries(fields))
+      await dialog.getByLabel(name, { exact: true }).fill(value);
+    await dialog
+      .getByLabel("Reason for audit log")
+      .fill("Local release verification");
+    await dialog.getByRole("button", { name: label, exact: true }).click();
+    await expect(dialog).toBeHidden();
+  }
+  await confirm("Pause signups");
+  await expect(
+    page.getByRole("button", { name: "Resume signups" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pause AI" })).toBeVisible();
+  await confirm("Resume signups");
+  await confirm("Pause AI");
+  await expect(
+    page.getByRole("button", { name: "Pause signups" }),
+  ).toBeVisible();
+  await confirm("Resume AI");
+  await page.goto("/admin/users");
+  await confirm("Add educator", {
+    "Full name": "Demo Teacher",
+    "Email address": "managed-educator@vista.local",
+  });
+  await expect(page.getByText(/Setup email requested/)).toBeVisible();
+  await page.locator("summary").filter({ hasText: "Alex Rivera" }).click();
+  await confirm("Send password reset");
+  await confirm("Edit profile", { School: "Temporary School" });
+  await expect(page.getByText(/Temporary School/)).toBeVisible();
+  await confirm("Edit profile", { School: "Cedar Grove School" });
+  await confirm("Grant complimentary Plus");
+  await expect(page.getByText(/Alex Rivera/).first()).toBeVisible();
+  await confirm("Remove complimentary Plus");
+  await expect(
+    page.getByRole("button", { name: "Grant complimentary Plus" }),
+  ).toBeVisible();
+  const result = await page.request.post("/api/admin/management", {
+    headers: { origin: new URL(page.url()).origin },
+    data: {
+      action: "user.plus",
+      uid: "plus-educator",
+      grant: false,
+      reason: "Verify protection",
+    },
+  });
+  expect(result.status()).toBe(409);
+});

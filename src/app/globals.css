@@ -18,6 +18,40 @@ html:has(.marketing-flow) {
   }
 }
 
+@layer components {
+  .site-bar {
+    @apply border-wine/10 bg-cream text-ink sticky top-0 border-b;
+  }
+  .site-menu {
+    @apply border-wine/10 bg-cream text-ink fixed top-16 z-50 grid max-h-[calc(100dvh-4rem)] w-[calc(100vw-2rem)] max-w-80 content-start gap-1 overflow-y-auto overscroll-contain rounded-b-3xl border p-3 shadow-xl;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    transition:
+      opacity 160ms ease-out,
+      translate 160ms ease-out,
+      visibility 160ms;
+  }
+  .site-menu[aria-hidden="true"] {
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 -0.5rem;
+    pointer-events: none;
+  }
+  .site-menu-link {
+    @apply text-ink hover:bg-sage focus-visible:bg-sage flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm font-semibold;
+  }
+  .site-menu-link[aria-current="page"] {
+    @apply bg-wine text-cream;
+  }
+  .site-menu-icon {
+    @apply text-ink hover:bg-sage grid size-11 shrink-0 place-items-center rounded-full;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .site-menu {
+      transition: none;
+    }
+  }
+}
+
 .story-carousel {
   min-width: 0;
 }
