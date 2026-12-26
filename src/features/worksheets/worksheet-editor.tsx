@@ -1,5 +1,6 @@
 "use client";
 
+import { WorksheetVisual } from "./worksheet-visual";
 import { useEffect, useId, useState } from "react";
 import { ArrowDown, ArrowUp, Save, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -489,6 +490,27 @@ export function WorksheetEditor({
           className="surface-card space-y-4 p-4 sm:p-6"
         >
           <legend className="sr-only">Question {index + 1}</legend>
+          {draft.visuals
+            ?.filter((v) => v.questionId === question.id)
+            .map((v) => (
+              <div key={v.questionId}>
+                <WorksheetVisual visual={v} />
+                <button
+                  type="button"
+                  className="text-sm underline"
+                  onClick={() =>
+                    setDraft({
+                      ...draft,
+                      visuals: draft.visuals?.filter(
+                        (item) => item.questionId !== question.id,
+                      ),
+                    })
+                  }
+                >
+                  Remove visual
+                </button>
+              </div>
+            ))}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-bold">
               {index + 1}. {WORKSHEET_QUESTION_LABELS[question.type]}
@@ -523,6 +545,13 @@ export function WorksheetEditor({
                 onClick={() =>
                   setDraft({
                     ...draft,
+                    ...(draft.visuals
+                      ? {
+                          visuals: draft.visuals.filter(
+                            (v) => v.questionId !== question.id,
+                          ),
+                        }
+                      : {}),
                     questions: draft.questions.filter(
                       (item) => item.id !== question.id,
                     ),

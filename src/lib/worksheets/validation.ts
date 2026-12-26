@@ -1,3 +1,6 @@
+import { checkComparisons } from "@/lib/ai/comparisons";
+import type { LessonPlanInput } from "@/schemas/lesson";
+import { validateVisual } from "@/schemas/visual";
 import {
   worksheetContentSchema,
   studentWorksheetSchema,
@@ -31,6 +34,18 @@ export function validateWorksheetContent(value: unknown): WorksheetContent {
     content.questions.length === content.answerKey.length,
     "Provide one answer-key entry per question.",
   );
+  const visuals = content.visuals ?? [];
+  unique(
+    visuals.map((v) => v.questionId),
+    "Visuals",
+  );
+  for (const visual of visuals) {
+    assert(
+      content.questions.some((q) => q.id === visual.questionId),
+      "Attach each visual to an existing question.",
+    );
+    validateVisual(visual);
+  }
   const answers = new Map(
     content.answerKey.map((answer) => [answer.questionId, answer]),
   );
@@ -115,8 +130,23 @@ export function validateWorksheetContent(value: unknown): WorksheetContent {
 export function validateGeneratedWorksheet(
   value: unknown,
   source: WorksheetSourceInput,
+  referenceLesson?: LessonPlanInput,
 ): WorksheetContent {
   const content = validateWorksheetContent(value);
+  checkGeneratedItems(content);
+  if (
+    content.visuals?.some((v) =>
+      /\b(?:shade to|use the|in the|to the|and the|divided into)\s*$/i.test(
+        v.caption,
+      ),
+    )
+  )
+    throw Error("Complete the visual caption.");
+  if (
+    /fraction|fracci[oó]n|bråk/i.test(source.topic) ||
+    /math/i.test(source.subject)
+  )
+    checkComparisons(content, referenceLesson);
   assert(
     content.subject === source.subject &&
       content.gradeLevel === source.gradeLevel,
@@ -158,4 +188,55 @@ export function validateGeneratedWorksheet(
 /** Only this projection may be passed to student document rendering. */
 export function studentWorksheet(content: WorksheetContent) {
   return studentWorksheetSchema.parse(validateWorksheetContent(content));
+}
+
+// Only apply new quality gates to generated drafts. Older saved work remains editable.
+function checkGeneratedItems(content: WorksheetContent) {
+  const seen = new Set<string>();
+  const incomplete =
+    /\b(?:no (?:statements?|questions?|data|passage|information) (?:was |were |is |are )?(?:supplied|given|provided)|(?:statement|question|data|passage) (?:is )?missing|cannot (?:answer|determine) (?:without|because .{0,30}missing)|insert (?:statement|question|answer) here|tbd)\b/i;
+  for (const q of content.questions) {
+    const a = content.answerKey.find((a) => a.questionId === q.id)!;
+    const normalized = q.prompt
+      .normalize("NFKC")
+      .replace(/\s+/gu, " ")
+      .toLowerCase()
+      .trim();
+    const visual = content.visuals?.find((v) => v.questionId === q.id);
+    const signature = JSON.stringify([
+      q.type,
+      normalized,
+      visual && { ...visual, questionId: "" },
+      q.type === "matching"
+        ? q.left.map((i) => i.text)
+        : q.type === "multipleChoice"
+          ? q.options.map((i) => i.text).sort()
+          : null,
+    ]);
+    assert(!seen.has(signature), "Use a different task for each question.");
+    seen.add(signature);
+    assert(
+      !incomplete.test(q.prompt) &&
+        !incomplete.test(JSON.stringify(a)) &&
+        !/^TODO$/.test(q.prompt),
+      "Replace missing content in question " + q.id + ".",
+    );
+    if (q.type === "trueFalse") {
+      assert(
+        /[\p{L}\p{N}]/u.test(normalized) &&
+          !/[?？:]$/.test(normalized) &&
+          !/^(?:for each statement|(?:mark|circle|choose|decide|indicate|select|write)\b.{0,60}true (?:or|\/) false[.! ]*$|true (?:or|\/) false[.! ]*$)/i.test(
+            normalized,
+          ),
+        "Write one complete true or false statement in " + q.id + ".",
+      );
+    }
+    if (!visual)
+      assert(
+        !/\b(?:graph|diagram|number line|chart|table|bars?|strips?) (?:shown |given )?(?:above|below)\b/i.test(
+          q.prompt,
+        ),
+        "Include the visual referenced by " + q.id + ".",
+      );
+  }
 }

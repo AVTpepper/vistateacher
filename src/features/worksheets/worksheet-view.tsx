@@ -1,4 +1,5 @@
 "use client";
+import { WorksheetVisual } from "./worksheet-visual";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -483,11 +484,12 @@ export function WorksheetView({
                 {worksheet.content.labels.answerKey}
               </h2>
             )}
-            {sections.map(([title, items], index) => (
+            {sections.map(([title, items, visual], index) => (
               <section key={`${mode}-${index}`} className="space-y-3">
                 <h2 className="font-bold break-words whitespace-pre-wrap">
                   {title}
                 </h2>
+                {visual && <WorksheetVisual visual={visual} />}
                 {items.map((item, position) => (
                   <p
                     key={position}

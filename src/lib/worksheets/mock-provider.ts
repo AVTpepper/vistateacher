@@ -133,6 +133,9 @@ export function createMockWorksheet(
           });
           break;
       }
+      if (index > 0)
+        questions[questions.length - 1].prompt +=
+          " (Sample " + (index + 1) + ")";
     }
   }
   return validateGeneratedWorksheet(
@@ -145,6 +148,7 @@ export function createMockWorksheet(
         "Demonstration worksheet. Review each question and use the spaces provided. Real AI generation will follow the teaching brief and requested language.",
       labels: { name: "Name", date: "Date", answerKey: "Answer key" },
       questions,
+      visuals: [],
       answerKey,
     },
     source,

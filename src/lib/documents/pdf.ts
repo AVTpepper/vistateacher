@@ -1,4 +1,6 @@
 import "server-only";
+import { visualCaption, visualRows, cellWidth } from "./visual";
+import type { Visual } from "@/schemas/visual";
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -88,6 +90,7 @@ export async function createTeachingPdf({
   title,
   subtitle,
   sections,
+  layout,
   emptyText = "None specified",
 }: TeachingDocument): Promise<Uint8Array> {
   const document = await PDFDocument.create();
@@ -121,14 +124,14 @@ export async function createTeachingPdf({
     if (!first) page = document.addPage([595.28, 841.89]);
     page.drawRectangle({
       x: 0,
-      y: 792,
+      y: 810,
       width: 595.28,
-      height: 50,
+      height: 32,
       color: rgb(0.33, 0.02, 0.15),
     });
     page.drawText("VistaTeacher", {
       x: 48,
-      y: 810,
+      y: 820,
       size: 12,
       font: fonts.body,
       color: rgb(1, 1, 1),
@@ -140,7 +143,7 @@ export async function createTeachingPdf({
       font: fonts.body,
       color: rgb(0.4, 0.35, 0.32),
     });
-    y = 762;
+    y = 782;
   };
   startPage(true);
   const line = (text: string, size: number, heading = false, indent = 0) => {
@@ -155,7 +158,7 @@ export async function createTeachingPdf({
         y,
         size,
         font: runFont,
-        color: rgb(0.16, 0.13, 0.11),
+        color: heading ? rgb(0.26, 0.06, 0.14) : rgb(0.1, 0.16, 0.19),
       });
       x += measure(run, size, heading);
       run = "";
@@ -171,30 +174,155 @@ export async function createTeachingPdf({
     flush();
     y -= size + 6;
   };
-  const paragraph = (
-    text: string,
-    size: number,
-    heading = false,
-    indent = 0,
-  ) => {
-    for (const value of wrapPdfText(
-      text,
-      (value) => measure(value, size, heading),
-      499 - indent,
-    ))
-      line(value, size, heading, indent);
+  const wrap = (t: string, size: number, bold = false, width = 499) =>
+    wrapPdfText(t, (x) => measure(x, size, bold), width);
+  const draw = (lines: string[], size: number, bold = false, indent = 0) => {
+    for (const t of lines) line(t, size, bold, indent);
   };
-  paragraph(title, 22, true);
-  paragraph(subtitle, 10);
-  y -= 14;
-  for (const [heading, items] of sections) {
-    if (y < 105) startPage();
-    paragraph(heading, 14, true);
-    for (const item of items.length ? items : emptyText ? [emptyText] : []) {
-      paragraph(item, 10, false, 10);
-      y -= 4;
+  const box = (v: Visual) => {
+    const caption = wrap(visualCaption(v), 10);
+    const rows = visualRows(v).map((row) => {
+      const cells = row.map((c) => {
+        const width = cellWidth(c, row) * 480;
+        const lines = c.text ? wrap(c.text, 10, false, width - 6) : [];
+        return { width, lines, shade: c.shade };
+      });
+      return {
+        cells,
+        height: Math.max(23, ...cells.map((c) => c.lines.length * 16 + 6)),
+      };
+    });
+    const gap = v.kind === "strips" ? 7 : 0;
+    const height =
+      caption.length * 16 +
+      rows.reduce((n, r) => n + r.height + gap, 0) +
+      (v.kind === "numberLine" ? 21 : 0) +
+      10;
+    return {
+      height,
+      paint() {
+        if (y - height < 44) startPage();
+        draw(caption, 10);
+        for (const row of rows) {
+          let x = 54;
+          for (const c of row.cells) {
+            const borderColor = rgb(0.16, 0.35, 0.36);
+            if (v.kind === "numberLine") {
+              page.drawLine({
+                start: { x, y: y - 12 },
+                end: { x: x + c.width, y: y - 12 },
+                color: borderColor,
+                thickness: 1,
+              });
+              for (const xx of [x, x + c.width])
+                page.drawLine({
+                  start: { x: xx, y: y - 6 },
+                  end: { x: xx, y: y - 18 },
+                  color: borderColor,
+                  thickness: 1,
+                });
+            } else {
+              page.drawRectangle({
+                x,
+                y: y - row.height,
+                width: c.width,
+                height: row.height,
+                borderColor,
+                borderWidth: 0.7,
+                color: c.shade ? rgb(0.62, 0.83, 0.8) : rgb(1, 1, 1),
+              });
+            }
+            const top = y;
+            y -= 14;
+            for (const t of c.lines)
+              line(
+                t,
+                10,
+                false,
+                x - 48 + (c.width - measure(t, 10, false)) / 2,
+              );
+            y = top;
+            x += c.width;
+          }
+          y -= row.height + gap;
+        }
+        if (v.kind === "numberLine") {
+          const baseline = y;
+          line(String(v.start), 10, false, 6);
+          y = baseline;
+          line(
+            String(v.end),
+            10,
+            false,
+            486 - measure(String(v.end), 10, false),
+          );
+          y -= 5;
+        }
+        y -= 10;
+      },
+    };
+  };
+  draw(wrap(title, 21, true), 21, true);
+  draw(wrap(subtitle, 10), 10);
+  y -= 10;
+  const isSheet = layout === "student" || layout === "key";
+  const groups = sections.map(([heading, items, v]) => {
+    const size = isSheet ? 12 : 14;
+    const body = layout === "student" ? 11 : 10;
+    const head = wrap(heading, size, true);
+    const visual = v ? box(v) : undefined;
+    const blocks = (items.length ? items : emptyText ? [emptyText] : []).map(
+      (t) => {
+        const rule = /^_{10,}$/.test(t);
+        const lines = rule ? [] : wrap(t, body, false, 487);
+        return {
+          rule,
+          lines,
+          height: rule ? 24 : lines.length * (body + 6) + 4,
+        };
+      },
+    );
+    const intro = head.length * (size + 6) + (visual?.height ?? 0);
+    const total = intro + blocks.reduce((n, b) => n + b.height, 0);
+    const keep =
+      total <= 720 && layout !== "lesson"
+        ? total
+        : intro + (blocks[0]?.height ?? 0);
+    return { keep, total, visual, head, size, body, blocks };
+  });
+  for (const [index, group] of groups.entries()) {
+    const { keep, total, visual, head, size, body, blocks } = group;
+    // Avoid a nearly empty last page when the last two questions fit together.
+    const tail = groups[index + 1];
+    if (
+      isSheet &&
+      index === groups.length - 2 &&
+      index > 0 &&
+      tail.total < 200 &&
+      total + tail.total + 10 <= 720 &&
+      y < 52 + total + tail.total + 10 &&
+      y < 782
+    )
+      startPage();
+    if (y < 52 + Math.min(keep, 720) && y < 782) startPage();
+    draw(head, size, true);
+    visual?.paint();
+    for (const b of blocks) {
+      if (y < 52 + Math.min(720, b.height) && y < 782) startPage();
+      if (b.rule) {
+        page.drawLine({
+          start: { x: 58, y: y - 8 },
+          end: { x: 540, y: y - 8 },
+          thickness: 0.6,
+          color: rgb(0.52, 0.61, 0.61),
+        });
+        y -= 24;
+      } else {
+        draw(b.lines, body, false, 10);
+        y -= 4;
+      }
     }
-    y -= 12;
+    y -= 10;
   }
   return document.save();
 }
