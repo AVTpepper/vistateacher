@@ -1,3 +1,4 @@
+import type { Visual } from "@/schemas/visual";
 import type {
   StudentWorksheet,
   WorksheetContent,
@@ -11,6 +12,7 @@ export function worksheetDocument(
   mode: "student" | "key",
 ): TeachingDocument {
   return {
+    layout: mode,
     emptyText: "",
     title:
       mode === "key"
@@ -48,25 +50,47 @@ export function studentQuestionLines(question: WorksheetQuestion): string[] {
       return [];
   }
 }
+export type WorksheetSection = [string, string[], Visual?];
+function withVisual(
+  title: string,
+  lines: string[],
+  questionId: string,
+  content: StudentWorksheet,
+): WorksheetSection {
+  const v = content.visuals?.find((item) => item.questionId === questionId);
+  return v ? [title, lines, v] : [title, lines];
+}
 export function studentWorksheetSections(
   content: StudentWorksheet,
-): [string, string[]][] {
+): WorksheetSection[] {
+  const [first, ...rest] = content.instructions.split(/\r?\n/);
+  const instructions =
+    first.includes(content.labels.name) &&
+    first.includes(content.labels.date) &&
+    /_{3}/.test(first) &&
+    rest.join("").trim()
+      ? rest.join("\n")
+      : content.instructions;
   return [
     [
-      content.instructions,
+      instructions,
       [
         `${content.labels.name}: ____________________     ${content.labels.date}: __________`,
       ],
     ],
-    ...content.questions.map((question, index): [string, string[]] => [
-      `${index + 1}. ${question.prompt}`,
-      studentQuestionLines(question),
-    ]),
+    ...content.questions.map((question, index) =>
+      withVisual(
+        `${index + 1}. ${question.prompt}`,
+        studentQuestionLines(question),
+        question.id,
+        content,
+      ),
+    ),
   ];
 }
 export function answerKeySections(
   content: WorksheetContent,
-): [string, string[]][] {
+): WorksheetSection[] {
   const keys = new Map(
     content.answerKey.map((answer) => [answer.questionId, answer]),
   );
@@ -110,6 +134,11 @@ export function answerKeySections(
         answer.answer ? question.trueLabel : question.falseLabel,
         answer.explanation,
       ];
-    return [`${index + 1}. ${question.prompt}`, lines];
+    return withVisual(
+      `${index + 1}. ${question.prompt}`,
+      lines,
+      question.id,
+      content,
+    );
   });
 }

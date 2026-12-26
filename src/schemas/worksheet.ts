@@ -1,3 +1,4 @@
+import { visualSchema } from "./visual";
 import { z } from "zod";
 import { teachingContextSchema } from "@/schemas/teaching-context";
 
@@ -169,8 +170,13 @@ export const worksheetContentSchema = z.object({
     date: z.string().trim().min(1).max(80),
     answerKey: z.string().trim().min(1).max(120),
   }),
+  visuals: z.array(visualSchema).max(30).optional(),
   questions: z.array(worksheetQuestionSchema).min(1).max(30),
   answerKey: z.array(worksheetAnswerSchema).min(1).max(30),
+});
+// The model must make an explicit choice. Existing teacher documents may omit visuals.
+export const generatedWorksheetSchema = worksheetContentSchema.extend({
+  visuals: z.array(visualSchema).max(30),
 });
 export const worksheetUpdateSchema = z.object({
   content: worksheetContentSchema,

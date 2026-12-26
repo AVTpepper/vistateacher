@@ -3,6 +3,7 @@ import type { LessonPlanInput } from "@/schemas/lesson";
 
 export function lessonDocument(content: LessonPlanInput): TeachingDocument {
   return {
+    layout: "lesson",
     title: content.title,
     subtitle: [
       content.subject,
@@ -27,7 +28,9 @@ export function lessonDocument(content: LessonPlanInput): TeachingDocument {
       ["Assessment", [content.assessment]],
       ["Supports and scaffolds", content.differentiation.supports],
       ["Extensions and challenges", content.differentiation.extensions],
-      ["Standards", content.standards],
+      ...(content.standards.length
+        ? [["Standards", content.standards] as const]
+        : []),
     ],
     bullets: true,
   };

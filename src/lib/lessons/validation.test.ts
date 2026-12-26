@@ -12,6 +12,38 @@ const source = lessonSourceSchema.parse({
 });
 
 describe("generated lesson quality gates", () => {
+  it("checks a benchmark claim against the two exit fractions", () => {
+    const lesson = createMockLesson(source);
+    const brief = { ...source, topic: "Fractions" };
+    lesson.closingActivity.activity =
+      "Compare 3/7 and 4/9? 3/7 is closer to 1/2.";
+    expect(() => validateGeneratedLesson(lesson, brief)).toThrow(
+      "benchmark distances",
+    );
+    lesson.closingActivity.activity =
+      "Compare 3/7 and 4/9? 4/9 is closer to 1/2.";
+    expect(validateGeneratedLesson(lesson, brief)).toEqual(lesson);
+  });
+  it("checks contiguous ranges even when their overall span is correct", () => {
+    const lesson = createMockLesson(source);
+    lesson.mainActivity.steps = [
+      "0–5 min | Read",
+      "4–" + lesson.mainActivity.durationMinutes + " min | Retell",
+    ];
+    expect(() => validateGeneratedLesson(lesson, source)).toThrow("overlaps");
+  });
+  it("catches mismatched step totals and copied exit activities", () => {
+    const lesson = createMockLesson(source);
+    lesson.mainActivity.steps = [
+      "2 min — Read together.",
+      "3 minutes — Retell.",
+    ];
+    expect(() => validateGeneratedLesson(lesson, source)).toThrow(
+      "Timed steps",
+    );
+    lesson.closingActivity.activity = lesson.warmUp.activity;
+    expect(() => validateGeneratedLesson(lesson, source)).toThrow("fresh exit");
+  });
   it("rejects a structurally valid lesson with incorrect timing", () => {
     const lesson = createMockLesson(source);
     expect(() =>
