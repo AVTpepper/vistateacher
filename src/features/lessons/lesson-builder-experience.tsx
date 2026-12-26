@@ -1,4 +1,5 @@
 "use client";
+import { InlineFractions } from "@/components/inline-fractions";
 import { AiAllowance } from "@/components/shared/ai-allowance";
 
 import {
@@ -271,7 +272,9 @@ function LessonDisplay({
           <span className="bg-primary text-primary-foreground mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-bold">
             {index + 1}
           </span>
-          <span>{item}</span>
+          <span>
+            <InlineFractions text={item} />
+          </span>
         </li>
       ))}
     </ul>
@@ -279,16 +282,33 @@ function LessonDisplay({
   const body = (key: string) => {
     if (key === "objectives") return list(content.objectives);
     if (key === "materials") return list(content.materials);
-    if (key === "warmup") return <p>{content.warmUp.activity}</p>;
+    if (key === "warmup")
+      return (
+        <p>
+          <InlineFractions text={content.warmUp.activity} />
+        </p>
+      );
     if (key === "main")
       return (
         <div className="space-y-4">
-          <p>{content.mainActivity.description}</p>
+          <p>
+            <InlineFractions text={content.mainActivity.description} />
+          </p>
           {list(content.mainActivity.steps)}
         </div>
       );
-    if (key === "closing") return <p>{content.closingActivity.activity}</p>;
-    if (key === "assessment") return <p>{content.assessment}</p>;
+    if (key === "closing")
+      return (
+        <p>
+          <InlineFractions text={content.closingActivity.activity} />
+        </p>
+      );
+    if (key === "assessment")
+      return (
+        <p>
+          <InlineFractions text={content.assessment} />
+        </p>
+      );
     if (key === "standards")
       return content.standards.length ? (
         <div className="flex flex-wrap gap-2">
@@ -330,7 +350,7 @@ function LessonDisplay({
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div>
             <h2 className="font-serif text-2xl leading-tight">
-              {content.title}
+              <InlineFractions text={content.title} />
             </h2>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/80">
               <span className="flex items-center gap-1.5">

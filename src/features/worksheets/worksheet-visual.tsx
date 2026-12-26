@@ -1,3 +1,4 @@
+import { InlineFractions } from "@/components/inline-fractions";
 import type { Visual } from "@/schemas/visual";
 import {
   visualCaption,
@@ -13,7 +14,7 @@ export function WorksheetVisual({ visual: v }: { visual: Visual }) {
       aria-label={visualDescription(v)}
     >
       <figcaption className="mb-2 text-sm font-medium">
-        {visualCaption(v)}
+        <InlineFractions text={visualCaption(v)} />
       </figcaption>
       <div className="max-w-xl min-w-72">
         {visualRows(v).map((row, i) => (
@@ -24,7 +25,7 @@ export function WorksheetVisual({ visual: v }: { visual: Visual }) {
                 className={`min-h-7 border border-slate-600 text-center text-sm break-words ${c.shade ? "print:print-color-adjust-exact bg-teal-200 text-slate-900" : ""} ${v.kind === "numberLine" ? "border-t-0" : ""}`}
                 style={{ width: cellWidth(c, row) * 100 + "%" }}
               >
-                {c.text}
+                <InlineFractions text={c.text} />
               </div>
             ))}
           </div>

@@ -1,4 +1,5 @@
 import "server-only";
+import { fractionRuns, type Fraction } from "./fractions";
 import { visualCaption, visualRows, cellWidth } from "./visual";
 import type { Visual } from "@/schemas/visual";
 
@@ -105,7 +106,7 @@ export async function createTeachingPdf({
     throw new UnsupportedPdfTextError();
   };
   const advances = new Map<string, number>();
-  const measure = (text: string, size: number, heading: boolean) =>
+  const plainWidth = (text: string, size: number, heading: boolean) =>
     Array.from(text).reduce((width, character) => {
       const key = `${heading}:${size}:${character}`;
       let advance = advances.get(key);
@@ -118,6 +119,27 @@ export async function createTeachingPdf({
       }
       return width + advance;
     }, 0);
+  const fractionWidth = (f: Fraction, size: number) =>
+    Math.max(
+      plainWidth(f.numerator, size * 0.8, false),
+      plainWidth(f.denominator, size * 0.8, false),
+    ) +
+    size * 0.48;
+  const measure = (text: string, size: number, bold: boolean) =>
+    fractionRuns(text).reduce(
+      (w, part) =>
+        w +
+        (typeof part === "string"
+          ? plainWidth(part, size, bold)
+          : fractionWidth(part, size)),
+      0,
+    );
+  const leading = (text: string, size: number) =>
+    size +
+    6 +
+    (fractionRuns(text).some((x) => typeof x !== "string") ? size * 0.73 : 0);
+  const heightOf = (lines: string[], size: number) =>
+    lines.reduce((h, t) => h + leading(t, size), 0);
   let page = document.addPage([595.28, 841.89]); // A4 for classroom printing.
   let y = 0;
   const startPage = (first = false) => {
@@ -147,7 +169,9 @@ export async function createTeachingPdf({
   };
   startPage(true);
   const line = (text: string, size: number, heading = false, indent = 0) => {
-    if (y < 52) startPage();
+    const height = leading(text, size);
+    if (y - height < 33) startPage();
+    const baseline = y - (height - size - 6) * 0.5;
     let x = 48 + indent;
     let run = "";
     let runFont: PDFFont | undefined;
@@ -155,24 +179,52 @@ export async function createTeachingPdf({
       if (!run || !runFont) return;
       page.drawText(run, {
         x,
-        y,
+        y: baseline,
         size,
         font: runFont,
         color: heading ? rgb(0.26, 0.06, 0.14) : rgb(0.1, 0.16, 0.19),
       });
-      x += measure(run, size, heading);
+      x += plainWidth(run, size, heading);
       run = "";
     };
-    for (const character of text) {
-      const font = chooseFont(character, heading);
-      if (font !== runFont) {
+    for (const part of fractionRuns(text)) {
+      if (typeof part !== "string") {
         flush();
-        runFont = font;
+        const width = fractionWidth(part, size);
+        const mid = baseline + size * 0.33;
+        const color = heading ? rgb(0.26, 0.06, 0.14) : rgb(0.1, 0.16, 0.19);
+        page.drawLine({
+          start: { x: x + size * 0.08, y: mid },
+          end: { x: x + width - size * 0.08, y: mid },
+          thickness: size * 0.065,
+          color,
+        });
+        for (const [digits, offset] of [
+          [part.numerator, 0.17],
+          [part.denominator, -0.79],
+        ] as const) {
+          page.drawText(digits, {
+            x: x + (width - plainWidth(digits, size * 0.8, false)) / 2,
+            y: mid + offset * size,
+            size: size * 0.8,
+            font: fonts.body,
+            color,
+          });
+        }
+        x += width;
+        continue;
       }
-      run += character;
+      for (const character of part) {
+        const font = chooseFont(character, heading);
+        if (font !== runFont) {
+          flush();
+          runFont = font;
+        }
+        run += character;
+      }
     }
     flush();
-    y -= size + 6;
+    y -= height;
   };
   const wrap = (t: string, size: number, bold = false, width = 499) =>
     wrapPdfText(t, (x) => measure(x, size, bold), width);
@@ -189,12 +241,12 @@ export async function createTeachingPdf({
       });
       return {
         cells,
-        height: Math.max(23, ...cells.map((c) => c.lines.length * 16 + 6)),
+        height: Math.max(23, ...cells.map((c) => heightOf(c.lines, 10) + 6)),
       };
     });
     const gap = v.kind === "strips" ? 7 : 0;
     const height =
-      caption.length * 16 +
+      heightOf(caption, 10) +
       rows.reduce((n, r) => n + r.height + gap, 0) +
       (v.kind === "numberLine" ? 21 : 0) +
       10;
@@ -278,11 +330,11 @@ export async function createTeachingPdf({
         return {
           rule,
           lines,
-          height: rule ? 24 : lines.length * (body + 6) + 4,
+          height: rule ? 24 : heightOf(lines, body) + 4,
         };
       },
     );
-    const intro = head.length * (size + 6) + (visual?.height ?? 0);
+    const intro = heightOf(head, size) + (visual?.height ?? 0);
     const total = intro + blocks.reduce((n, b) => n + b.height, 0);
     const keep =
       total <= 720 && layout !== "lesson"
