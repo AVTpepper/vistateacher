@@ -1,4 +1,5 @@
 import "server-only";
+import { mathRuns, type Atom } from "./inline-math";
 import type { Visual } from "@/schemas/visual";
 import { cellWidth, visualCaption, visualRows } from "./visual";
 import {
@@ -14,7 +15,37 @@ import {
   Packer,
   Paragraph,
   TextRun,
+  Math as Equation,
+  MathFraction,
+  MathRun,
+  MathRadical,
+  MathSuperScript,
+  type MathComponent,
 } from "docx";
+
+function mathNode(a: Atom): MathComponent {
+  if (typeof a === "string") return new MathRun(a);
+  if ("root" in a) return new MathRadical({ children: a.root.map(mathNode) });
+  if ("base" in a)
+    return new MathSuperScript({
+      children: [new MathRun(a.base)],
+      superScript: [new MathRun(a.power)],
+    });
+  return new MathFraction({
+    numerator: [new MathRun(a.numerator)],
+    denominator: [new MathRun(a.denominator)],
+  });
+}
+function inline(
+  text: string,
+  style: { bold?: boolean; color?: string; size?: number } = {},
+) {
+  return mathRuns(text).map((part) =>
+    typeof part === "string"
+      ? new TextRun({ text: part, ...style })
+      : new Equation({ children: part.atoms.map(mathNode) }),
+  );
+}
 
 export type TeachingDocument = {
   title: string;
@@ -51,7 +82,7 @@ export async function createTeachingDocx({
       ],
     }),
     new Paragraph({
-      text: title,
+      children: inline(title),
       heading: HeadingLevel.TITLE,
       alignment: AlignmentType.CENTER,
     }),
@@ -60,14 +91,11 @@ export async function createTeachingDocx({
   for (const [heading, items, visual] of sections) {
     children.push(
       new Paragraph({
-        children: [
-          new TextRun({
-            text: heading,
-            bold: true,
-            color: layout === "lesson" ? "075E59" : "2E2027",
-            size: layout === "lesson" ? 28 : 24,
-          }),
-        ],
+        children: inline(heading, {
+          bold: true,
+          color: layout === "lesson" ? "075E59" : "2E2027",
+          size: layout === "lesson" ? 28 : 24,
+        }),
         spacing: { before: 200, after: 80 },
         keepLines: true,
         keepNext: true,
@@ -75,7 +103,10 @@ export async function createTeachingDocx({
     );
     if (visual) {
       children.push(
-        new Paragraph({ text: visualCaption(visual), keepNext: true }),
+        new Paragraph({
+          children: inline(visualCaption(visual)),
+          keepNext: true,
+        }),
       );
       for (const row of visualRows(visual)) {
         const widths = row.map((c) => Math.round(cellWidth(c, row) * 8800));
@@ -95,7 +126,7 @@ export async function createTeachingDocx({
                       shading: { fill: c.shade ? "96CEC5" : "FFFFFF" },
                       children: [
                         new Paragraph({
-                          text: c.text,
+                          children: inline(c.text),
                           alignment: AlignmentType.CENTER,
                           keepNext: true,
                         }),
@@ -127,7 +158,7 @@ export async function createTeachingDocx({
     for (const [i, item] of lines.entries())
       children.push(
         new Paragraph({
-          text: item,
+          children: inline(item),
           keepLines: true,
           keepNext:
             layout !== "lesson" &&

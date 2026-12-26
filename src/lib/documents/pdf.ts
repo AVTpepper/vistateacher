@@ -1,4 +1,5 @@
 import "server-only";
+import { mathRuns, type Atom } from "./inline-math";
 import { visualCaption, visualRows, cellWidth } from "./visual";
 import type { Visual } from "@/schemas/visual";
 
@@ -105,7 +106,7 @@ export async function createTeachingPdf({
     throw new UnsupportedPdfTextError();
   };
   const advances = new Map<string, number>();
-  const measure = (text: string, size: number, heading: boolean) =>
+  const plainWidth = (text: string, size: number, heading: boolean) =>
     Array.from(text).reduce((width, character) => {
       const key = `${heading}:${size}:${character}`;
       let advance = advances.get(key);
@@ -118,6 +119,42 @@ export async function createTeachingPdf({
       }
       return width + advance;
     }, 0);
+  // Use the same recursive geometry for measurement and painting.
+  function atomWidth(a: Atom, size: number): number {
+    if (typeof a === "string") return plainWidth(a, size, false);
+    if ("root" in a)
+      return (
+        size * 1.04 + a.root.reduce((sum, c) => sum + atomWidth(c, size), 0)
+      );
+    if ("base" in a)
+      return (
+        plainWidth(a.base, size, false) +
+        plainWidth(a.power, size * 0.72, false) +
+        size * 0.1
+      );
+    return (
+      Math.max(
+        plainWidth(a.numerator, size * 0.8, false),
+        plainWidth(a.denominator, size * 0.8, false),
+      ) +
+      size * 0.48
+    );
+  }
+  const measure = (text: string, size: number, bold: boolean) =>
+    mathRuns(text).reduce(
+      (w, part) =>
+        w +
+        (typeof part === "string"
+          ? plainWidth(part, size, bold)
+          : part.atoms.reduce((n, a) => n + atomWidth(a, size), 0)),
+      0,
+    );
+  const leading = (text: string, size: number) =>
+    size +
+    6 +
+    (mathRuns(text).some((x) => typeof x !== "string") ? size * 0.85 : 0);
+  const heightOf = (lines: string[], size: number) =>
+    lines.reduce((h, t) => h + leading(t, size), 0);
   let page = document.addPage([595.28, 841.89]); // A4 for classroom printing.
   let y = 0;
   const startPage = (first = false) => {
@@ -147,7 +184,9 @@ export async function createTeachingPdf({
   };
   startPage(true);
   const line = (text: string, size: number, heading = false, indent = 0) => {
-    if (y < 52) startPage();
+    const height = leading(text, size);
+    if (y - height < 33) startPage();
+    const baseline = y - (height - size - 6) * 0.5;
     let x = 48 + indent;
     let run = "";
     let runFont: PDFFont | undefined;
@@ -155,27 +194,128 @@ export async function createTeachingPdf({
       if (!run || !runFont) return;
       page.drawText(run, {
         x,
-        y,
+        y: baseline,
         size,
         font: runFont,
         color: heading ? rgb(0.26, 0.06, 0.14) : rgb(0.1, 0.16, 0.19),
       });
-      x += measure(run, size, heading);
+      x += plainWidth(run, size, heading);
       run = "";
     };
-    for (const character of text) {
-      const font = chooseFont(character, heading);
-      if (font !== runFont) {
-        flush();
-        runFont = font;
+    const ink = heading ? rgb(0.26, 0.06, 0.14) : rgb(0.1, 0.16, 0.19);
+    const mathText = (t: string, left: number, base: number, scale: number) => {
+      for (const ch of t) {
+        const font = chooseFont(ch, false);
+        page.drawText(ch, { x: left, y: base, size: scale, font, color: ink });
+        left += plainWidth(ch, scale, false);
       }
-      run += character;
+    };
+    function paint(a: Atom) {
+      const width = atomWidth(a, size);
+      if (typeof a === "string") {
+        mathText(a, x, baseline, size);
+        x += width;
+        return;
+      }
+      if ("base" in a) {
+        mathText(a.base, x, baseline, size);
+        mathText(
+          a.power,
+          x + plainWidth(a.base, size, false) + size * 0.04,
+          baseline + size * 0.58,
+          size * 0.72,
+        );
+        x += width;
+        return;
+      }
+      if ("root" in a) {
+        const left = x;
+        const high =
+          baseline +
+          size * (a.root.some((c) => typeof c !== "string") ? 1.32 : 0.98);
+        const points = [
+          [x + 0.03 * size, baseline + 0.4 * size],
+          [x + 0.22 * size, baseline + 0.48 * size],
+          [x + 0.45 * size, baseline - 0.08 * size],
+          [x + 0.78 * size, high],
+          [x + width - 0.04 * size, high],
+        ];
+        for (let i = 1; i < points.length; i++)
+          page.drawLine({
+            start: { x: points[i - 1][0], y: points[i - 1][1] },
+            end: { x: points[i][0], y: points[i][1] },
+            thickness: size * 0.065,
+            color: ink,
+          });
+        x += 0.89 * size;
+        a.root.forEach(paint);
+        x = left + width;
+        return;
+      }
+      const part = a;
+      const mid = baseline + size * 0.33;
+      const color = heading ? rgb(0.26, 0.06, 0.14) : rgb(0.1, 0.16, 0.19);
+      page.drawLine({
+        start: { x: x + size * 0.08, y: mid },
+        end: { x: x + width - size * 0.08, y: mid },
+        thickness: size * 0.065,
+        color,
+      });
+      for (const [digits, offset] of [
+        [part.numerator, 0.17],
+        [part.denominator, -0.79],
+      ] as const) {
+        page.drawText(digits, {
+          x: x + (width - plainWidth(digits, size * 0.8, false)) / 2,
+          y: mid + offset * size,
+          size: size * 0.8,
+          font: fonts.body,
+          color,
+        });
+      }
+      x += width;
+    }
+    for (const part of mathRuns(text)) {
+      if (typeof part !== "string") {
+        flush();
+        part.atoms.forEach(paint);
+        continue;
+      }
+      for (const character of part) {
+        const font = chooseFont(character, heading);
+        if (font !== runFont) {
+          flush();
+          runFont = font;
+        }
+        run += character;
+      }
     }
     flush();
-    y -= size + 6;
+    y -= height;
   };
-  const wrap = (t: string, size: number, bold = false, width = 499) =>
-    wrapPdfText(t, (x) => measure(x, size, bold), width);
+  const wrap = (t: string, size: number, bold = false, width = 499) => {
+    // Keep a short expression together even when its source contains spaces.
+    const expressions = new Map<string, string>();
+    let next = 0xe000;
+    const encoded = mathRuns(t)
+      .map((part) => {
+        if (typeof part === "string") return part;
+        if (measure(part.source, size, bold) > width) return part.source;
+        while (next <= 0xf8ff && t.includes(String.fromCharCode(next))) next++;
+        if (next > 0xf8ff) return part.source;
+        const code = String.fromCharCode(next++);
+        expressions.set(code, part.source);
+        return code;
+      })
+      .join("");
+    const decode = (x: string) =>
+      x.replace(/[\ue000-\uf8ff]/g, (c) => expressions.get(c) ?? c);
+    return wrapPdfText(
+      encoded,
+      (x) => measure(decode(x), size, bold),
+      width,
+    ).map(decode);
+  };
   const draw = (lines: string[], size: number, bold = false, indent = 0) => {
     for (const t of lines) line(t, size, bold, indent);
   };
@@ -189,12 +329,12 @@ export async function createTeachingPdf({
       });
       return {
         cells,
-        height: Math.max(23, ...cells.map((c) => c.lines.length * 16 + 6)),
+        height: Math.max(23, ...cells.map((c) => heightOf(c.lines, 10) + 6)),
       };
     });
     const gap = v.kind === "strips" ? 7 : 0;
     const height =
-      caption.length * 16 +
+      heightOf(caption, 10) +
       rows.reduce((n, r) => n + r.height + gap, 0) +
       (v.kind === "numberLine" ? 21 : 0) +
       10;
@@ -278,11 +418,11 @@ export async function createTeachingPdf({
         return {
           rule,
           lines,
-          height: rule ? 24 : lines.length * (body + 6) + 4,
+          height: rule ? 24 : heightOf(lines, body) + 4,
         };
       },
     );
-    const intro = head.length * (size + 6) + (visual?.height ?? 0);
+    const intro = heightOf(head, size) + (visual?.height ?? 0);
     const total = intro + blocks.reduce((n, b) => n + b.height, 0);
     const keep =
       total <= 720 && layout !== "lesson"

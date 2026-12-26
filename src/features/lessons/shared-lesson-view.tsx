@@ -1,3 +1,4 @@
+import { InlineFractions } from "@/components/inline-fractions";
 import { BookOpen, Clock, Pencil, Users } from "lucide-react";
 import Link from "next/link";
 
@@ -16,7 +17,9 @@ export function SharedLessonView({ lesson }: { lesson: SharedLesson }) {
             <span className="bg-accent text-accent-foreground inline-flex rounded-full px-2.5 py-1 text-xs font-bold">
               Lesson plan
             </span>
-            <h1 className="mt-3 font-serif text-3xl">{content.title}</h1>
+            <h1 className="mt-3 font-serif text-3xl">
+              <InlineFractions text={content.title} />
+            </h1>
           </div>
           {lesson.ownedByViewer && (
             <Button asChild variant="inverse" size="sm">
@@ -63,11 +66,13 @@ export function SharedLessonView({ lesson }: { lesson: SharedLesson }) {
         <section>
           <h2 className="font-serif text-xl">Main activity</h2>
           <p className="mt-2 text-sm leading-7">
-            {content.mainActivity.description}
+            <InlineFractions text={content.mainActivity.description} />
           </p>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6">
             {content.mainActivity.steps.map((step) => (
-              <li key={step}>{step}</li>
+              <li key={step}>
+                <InlineFractions text={step} />
+              </li>
             ))}
           </ol>
         </section>
@@ -105,7 +110,9 @@ function LessonSection({ title, items }: { title: string; items: string[] }) {
       {items.length ? (
         <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-6">
           {items.map((item) => (
-            <li key={item}>{item}</li>
+            <li key={item}>
+              <InlineFractions text={item} />
+            </li>
           ))}
         </ul>
       ) : (
@@ -119,7 +126,9 @@ function TextSection({ title, text }: { title: string; text: string }) {
   return (
     <section>
       <h2 className="font-serif text-xl">{title}</h2>
-      <p className="mt-2 text-sm leading-7 whitespace-pre-wrap">{text}</p>
+      <p className="mt-2 text-sm leading-7 whitespace-pre-wrap">
+        <InlineFractions text={text} />
+      </p>
     </section>
   );
 }

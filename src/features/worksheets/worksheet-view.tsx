@@ -1,4 +1,5 @@
 "use client";
+import { InlineFractions } from "@/components/inline-fractions";
 import { WorksheetVisual } from "./worksheet-visual";
 
 import Link from "next/link";
@@ -265,7 +266,7 @@ export function WorksheetView({
               tabIndex={-1}
               className="font-serif text-3xl break-words"
             >
-              {worksheet.title}
+              <InlineFractions text={worksheet.title} />
             </h1>
             <p className="mt-2 text-sm text-white/90">
               {worksheet.subject} · {worksheet.gradeLevel} ·{" "}
@@ -487,7 +488,7 @@ export function WorksheetView({
             {sections.map(([title, items, visual], index) => (
               <section key={`${mode}-${index}`} className="space-y-3">
                 <h2 className="font-bold break-words whitespace-pre-wrap">
-                  {title}
+                  <InlineFractions text={title} />
                 </h2>
                 {visual && <WorksheetVisual visual={visual} />}
                 {items.map((item, position) => (
@@ -495,7 +496,7 @@ export function WorksheetView({
                     key={position}
                     className="text-muted-foreground overflow-hidden text-sm break-words whitespace-pre-wrap"
                   >
-                    {item}
+                    <InlineFractions text={item} />
                   </p>
                 ))}
               </section>

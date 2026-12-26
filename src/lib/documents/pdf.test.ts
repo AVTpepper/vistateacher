@@ -4,6 +4,21 @@ import { PDFDocument, PDFRawStream, decodePDFRawStream } from "pdf-lib";
 import { createTeachingPdf, UnsupportedPdfTextError, wrapPdfText } from "./pdf";
 
 describe("classroom PDF export", () => {
+  it("lays out radicals, powers and equations across lines", async () => {
+    const pdf = await createTeachingPdf({
+      title: "Math review",
+      subtitle: "Grade 8",
+      sections: [
+        [
+          "Find x",
+          [
+            "sqrt(x^2 + 9) = 5. Compare 1/2 and 3/4. Check 2³ = 8 and x^(-2) = 1/4.",
+          ],
+        ],
+      ],
+    });
+    expect((await PDFDocument.load(pdf)).getPageCount()).toBe(1);
+  });
   it("wraps long unspaced text within the column without deleting Unicode", () => {
     const text = "Åäöé " + "https://example.org/" + "x".repeat(300) + " θ ∫";
     const lines = wrapPdfText(
