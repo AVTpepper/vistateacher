@@ -43,8 +43,8 @@ function configuredModel(workload: Workload, now = Date.now()): RequestModel {
     unavailable();
   return model as RequestModel;
 }
-// Luna reserves the maximum regional/long-context cache-write rate for all input
-// tokens. This is intentionally a ceiling, not a claim about the actual invoice.
+// Luna prices all input at the regional short-context 12h write ceiling.
+// Reject long contexts below. This is a conservative bound, not an invoice.
 function meteredCost(
   model: RequestModel,
   input: number,
@@ -405,7 +405,11 @@ export function measuredReceipt(
       input_tokens?: unknown;
       output_tokens?: unknown;
       total_tokens?: unknown;
-      input_tokens_details?: { cached_tokens?: unknown };
+      input_tokens_details?: {
+        cached_tokens?: unknown;
+        cache_write_tokens?: unknown;
+        cache_write_tokens_details?: unknown;
+      };
       output_tokens_details?: { reasoning_tokens?: unknown };
     } | null;
   },
@@ -429,7 +433,7 @@ export function measuredReceipt(
     !onlyKeys(
       usage?.input_tokens_details,
       plan.requestModel === "gpt-6-luna"
-        ? ["cached_tokens", "cache_write_tokens"]
+        ? ["cached_tokens", "cache_write_tokens", "cache_write_tokens_details"]
         : ["cached_tokens"],
     ) ||
     !onlyKeys(usage?.output_tokens_details, ["reasoning_tokens"])
@@ -438,6 +442,23 @@ export function measuredReceipt(
   const input = amount.parse(usage?.input_tokens);
   const output = amount.parse(usage?.output_tokens);
   const cached = amount.parse(usage?.input_tokens_details?.cached_tokens);
+  if (plan.requestModel === "gpt-6-luna") {
+    const details = usage?.input_tokens_details;
+    const writes = amount.optional().parse(details?.cache_write_tokens);
+    const ttl = z
+      .strictObject({
+        ttl_30m_tokens: amount,
+        ttl_12h_tokens: amount,
+      })
+      .optional()
+      .parse(details?.cache_write_tokens_details);
+    if (
+      input > 272_000 ||
+      cached + (writes ?? 0) > input ||
+      (ttl && ttl.ttl_30m_tokens + ttl.ttl_12h_tokens !== writes)
+    )
+      throw new AiSpendError("ai-accounting-pending");
+  }
   const tokens = amount.parse(usage?.total_tokens);
   const reasoning = amount.parse(
     usage?.output_tokens_details?.reasoning_tokens ?? 0,
@@ -477,6 +498,8 @@ export async function settle(
   if (
     filtered.cachedInputTokens > filtered.inputTokens ||
     filtered.inputTokens > MAX_INPUT_TOKENS ||
+    (grant.handle.plan.requestModel === "gpt-6-luna" &&
+      filtered.inputTokens > 272_000) ||
     filtered.outputTokens > grant.handle.plan.maxOutputTokens ||
     !compatibleResponseModel(filtered.model, grant.handle.plan) ||
     filtered.cost !==

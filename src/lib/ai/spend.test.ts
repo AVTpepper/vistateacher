@@ -323,6 +323,41 @@ describe("global pilot money ledger", () => {
     expect(budget().held).toBe(0);
   });
 
+  it("checks Luna cache durations without dropping or double-counting writes", async () => {
+    vi.stubEnv("OPENAI_LESSON_MODEL", "gpt-6-luna");
+    budget().rateRevision = LUNA_RATE_REVISION;
+    const { spend } = await context();
+    const check = (writes: number, details: unknown, input = 637) =>
+      measuredReceipt(
+        {
+          ...response(),
+          model: "gpt-6-luna",
+          usage: {
+            ...response().usage,
+            input_tokens: input,
+            output_tokens: 1307,
+            total_tokens: input + 1307,
+            input_tokens_details: {
+              cached_tokens: 0,
+              cache_write_tokens: writes,
+              cache_write_tokens_details: details,
+            },
+          },
+        },
+        spend.plan,
+      );
+    const empty = { ttl_30m_tokens: 0, ttl_12h_tokens: 0 };
+    expect(check(0, empty).cost).toBe(637 * 275 + 1307 * 825);
+    expect(check(500, { ttl_30m_tokens: 300, ttl_12h_tokens: 200 }).cost).toBe(
+      check(0, empty).cost,
+    );
+    expect(() => check(1, empty)).toThrow();
+    expect(() => check(0, { ...empty, unknown: 0 })).toThrow();
+    expect(() => check(0, { ...empty, ttl_30m_tokens: -1 })).toThrow();
+    expect(() => check(638, { ...empty, ttl_12h_tokens: 638 })).toThrow();
+    expect(() => check(0, empty, 272_001)).toThrow();
+  });
+
   it("grants dispatch once and never replays after a lost commit acknowledgement", async () => {
     const first = await context();
     fake.loseAck();
