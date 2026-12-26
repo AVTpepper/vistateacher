@@ -27,6 +27,8 @@ it.each(["TEST", "LIVE"])(
         data: {
           object: {
             id: "cs_fixture",
+            mode: "subscription",
+            payment_status: "paid",
             client_reference_id: "teacher",
             customer: "cus_fixture",
             subscription: "sub_fixture",

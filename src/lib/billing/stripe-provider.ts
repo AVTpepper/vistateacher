@@ -139,7 +139,7 @@ class StripeBillingProvider implements BillingProvider {
     if (
       sessionUid !== expectedUid ||
       session.status !== "complete" ||
-      session.payment_status === "unpaid"
+      session.payment_status !== "paid"
     ) {
       return null;
     }
@@ -161,6 +161,7 @@ class StripeBillingProvider implements BillingProvider {
 
     return {
       id: `checkout-return_${session.id}`,
+      checkoutPaid: true,
       type: "subscription.updated",
       uid: expectedUid,
       createdAt: new Date(Math.floor(Date.now() / 1_000) * 1_000),
@@ -241,8 +242,15 @@ class StripeBillingProvider implements BillingProvider {
     }
     const createdAt = new Date(event.created * 1_000);
 
-    if (event.type === "checkout.session.completed") {
+    if (
+      event.type === "checkout.session.completed" ||
+      event.type === "checkout.session.async_payment_succeeded"
+    ) {
       const session = event.data.object;
+      // Delayed methods can complete Checkout before funds clear. The
+      // subscription and invoice webhooks reconcile those payments separately.
+      if (session.payment_status !== "paid" || session.mode !== "subscription")
+        return null;
       const uid = session.client_reference_id ?? session.metadata?.uid;
       const customerId = stripeId(session.customer);
       const subscriptionId = stripeId(session.subscription);

@@ -56,6 +56,8 @@ export type NormalizedBillingEvent =
   | {
       id: string;
       type: "subscription.updated";
+      /** Only the server-verified paid Checkout return supplies this. */
+      checkoutPaid?: true;
       uid: string;
       createdAt: Date;
       customerId: string;

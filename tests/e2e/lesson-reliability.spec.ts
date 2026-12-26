@@ -154,6 +154,49 @@ async function evidence(
   );
 }
 
+test("lesson suggestions start from the profile and preserve manual edits", async ({
+  page,
+}) => {
+  const owner = await teacher();
+  const profile = emulator().db.doc("users/" + owner.uid);
+  await profile.update({
+    subjects: ["Science", "Social Studies"],
+    gradeLevel: "Primary / Elementary School",
+  });
+  await signIn(page, owner.email);
+  await page.goto("/ai-lessons?lesson=new");
+  const subject = page.getByLabel("Subject", { exact: true });
+  const grade = page.getByLabel("Grade level", { exact: true });
+  await expect(subject).toHaveValue("Science");
+  await expect(grade).toHaveValue("Primary / Elementary School");
+  await expect(
+    page.getByText(/New lessons start with your profile/),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Choose subject", exact: true })
+    .click();
+  await page
+    .getByRole("menuitem", { name: "Social Studies", exact: true })
+    .click();
+  await expect(subject).toHaveValue("Social Studies");
+  await page
+    .getByRole("button", { name: "Choose grade level", exact: true })
+    .press("Enter");
+  await page.getByRole("menuitem", { name: "5th Grade", exact: true }).click();
+  await expect(grade).toHaveValue("5th Grade");
+  await grade.fill("Ages 9 to 11");
+  await page.reload();
+  await expect(grade).toHaveValue("Ages 9 to 11");
+  await expect(subject).toHaveValue("Social Studies");
+  await page.getByRole("button", { name: "Discard parameter draft" }).click();
+  await expect(subject).toHaveValue("Science");
+  await expect(grade).toHaveValue("Primary / Elementary School");
+  expect((await profile.get()).get("subjects")).toEqual([
+    "Science",
+    "Social Studies",
+  ]);
+});
+
 test("recovers one charged lesson after a lost response and a reload", async ({
   page,
 }, info) => {

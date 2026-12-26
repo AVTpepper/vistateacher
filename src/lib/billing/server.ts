@@ -106,7 +106,7 @@ function billingState(
     subscription.trialEndsAt !== null &&
     subscription.trialEndsAt > now;
   const blocksCheckout =
-    subscription.plan === "plus" &&
+    (subscription.plan === "plus" || !!subscription.stripeSubscriptionId) &&
     [
       "active",
       "trialing",
@@ -124,7 +124,9 @@ function billingState(
       : trialActive
         ? "vista_trial"
         : subscription.stripeSubscriptionId
-          ? subscription.status
+          ? subscription.plan === "free" && blocksCheckout
+            ? "incomplete"
+            : subscription.status
           : "free";
 
   return {
@@ -483,27 +485,60 @@ export async function reconcileBillingEvent(
     const priorEventAt = date(
       subscriptionSnapshot.data()?.stripeEventCreatedAt,
     );
+    const prior = readSubscription(subscriptionSnapshot.data() ?? {});
+    const sameSubscription =
+      "subscriptionId" in event &&
+      prior.stripeSubscriptionId === event.subscriptionId &&
+      prior.stripeCustomerId === event.customerId;
+    const ended =
+      prior.status === "canceled" || prior.status === "incomplete_expired";
+    const current = !priorEventAt || priorEventAt <= event.createdAt;
+    const matchesAccount =
+      !prior.stripeSubscriptionId ||
+      (sameSubscription ? !ended : ended && current);
     const applied =
       event.type === "invoice.paid" ||
-      !priorEventAt ||
-      priorEventAt <= event.createdAt;
-    const prior = readSubscription(subscriptionSnapshot.data() ?? {});
+      (event.type === "checkout.completed"
+        ? matchesAccount
+        : current && (event.type !== "subscription.updated" || matchesAccount));
     let communicationKind = directCommunication(event);
-    if (event.type === "checkout.completed" && applied) {
+    // A subscription can arrive as active while a delayed first payment is
+    // outstanding. Match payment evidence by subscription, in either order.
+    const confirmedId =
+      subscriptionSnapshot.data()?.confirmedStripeSubscriptionId;
+    if (event.type === "invoice.paid" && matchesAccount) {
+      transaction.update(subscriptionRef, {
+        confirmedStripeSubscriptionId: event.subscriptionId,
+        ...(sameSubscription ? { plan: "plus" } : {}),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    } else if (event.type === "checkout.completed" && applied) {
       transaction.update(subscriptionRef, {
         plan: "plus",
-        status: "active",
-        stripeCustomerId: event.customerId,
-        stripeSubscriptionId: event.subscriptionId,
-        billingInterval: event.interval ?? prior.billingInterval,
-        cancelAtPeriodEnd: false,
-        stripeEventCreatedAt: Timestamp.fromDate(event.createdAt),
+        confirmedStripeSubscriptionId: event.subscriptionId,
+        ...(sameSubscription
+          ? {}
+          : {
+              status: "active",
+              stripeCustomerId: event.customerId,
+              stripeSubscriptionId: event.subscriptionId,
+              billingInterval: event.interval ?? prior.billingInterval,
+              cancelAtPeriodEnd: false,
+              currentPeriodEnd: null,
+              stripePriceId: null,
+              stripeEventCreatedAt: Timestamp.fromDate(event.createdAt),
+            }),
         updatedAt: FieldValue.serverTimestamp(),
       });
     } else if (event.type === "subscription.updated" && applied) {
       communicationKind = communicationForSubscriptionChange(prior, event);
+      const confirmed =
+        event.checkoutPaid ||
+        confirmedId === event.subscriptionId ||
+        (sameSubscription && prior.plan === "plus");
       transaction.update(subscriptionRef, {
-        plan: "plus",
+        plan: confirmed ? "plus" : "free",
+        confirmedStripeSubscriptionId: confirmed ? event.subscriptionId : null,
         status: event.status,
         stripeCustomerId: event.customerId,
         stripeSubscriptionId: event.subscriptionId,
