@@ -58,7 +58,7 @@ describe("worksheet documents", () => {
     content.questions[0].prompt = "Compare 5/8 and 3/4.";
     const answer = content.answerKey[0];
     if (answer.type !== "multipleChoice") throw Error();
-    answer.explanation = "Rewrite 3/4 as 6/8.";
+    answer.explanation = "Rewrite 3/4 as 6/8. Check sqrt(x^2 + 9) = 5.";
     getWorksheet.mockResolvedValue({
       title: content.title,
       content,
@@ -71,6 +71,8 @@ describe("worksheet documents", () => {
     expect(xml.match(/<m:f>/g)).toHaveLength(4);
     expect(xml).toContain("<m:num>");
     expect(xml).toContain("<m:den>");
+    expect(xml).toContain("<m:rad>");
+    expect(xml).toContain("<m:sSup>");
   });
   it("omits teacher-only fields from the student projection and actual Word file", async () => {
     const content = createMockWorksheet(source);

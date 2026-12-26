@@ -1,5 +1,5 @@
 import "server-only";
-import { fractionRuns } from "./fractions";
+import { mathRuns, type Atom } from "./inline-math";
 import type { Visual } from "@/schemas/visual";
 import { cellWidth, visualCaption, visualRows } from "./visual";
 import {
@@ -18,23 +18,32 @@ import {
   Math as Equation,
   MathFraction,
   MathRun,
+  MathRadical,
+  MathSuperScript,
+  type MathComponent,
 } from "docx";
 
+function mathNode(a: Atom): MathComponent {
+  if (typeof a === "string") return new MathRun(a);
+  if ("root" in a) return new MathRadical({ children: a.root.map(mathNode) });
+  if ("base" in a)
+    return new MathSuperScript({
+      children: [new MathRun(a.base)],
+      superScript: [new MathRun(a.power)],
+    });
+  return new MathFraction({
+    numerator: [new MathRun(a.numerator)],
+    denominator: [new MathRun(a.denominator)],
+  });
+}
 function inline(
   text: string,
   style: { bold?: boolean; color?: string; size?: number } = {},
 ) {
-  return fractionRuns(text).map((part) =>
+  return mathRuns(text).map((part) =>
     typeof part === "string"
       ? new TextRun({ text: part, ...style })
-      : new Equation({
-          children: [
-            new MathFraction({
-              numerator: [new MathRun(part.numerator)],
-              denominator: [new MathRun(part.denominator)],
-            }),
-          ],
-        }),
+      : new Equation({ children: part.atoms.map(mathNode) }),
   );
 }
 

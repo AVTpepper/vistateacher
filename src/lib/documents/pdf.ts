@@ -1,5 +1,5 @@
 import "server-only";
-import { fractionRuns, type Fraction } from "./fractions";
+import { mathRuns, type Atom } from "./inline-math";
 import { visualCaption, visualRows, cellWidth } from "./visual";
 import type { Visual } from "@/schemas/visual";
 
@@ -119,25 +119,40 @@ export async function createTeachingPdf({
       }
       return width + advance;
     }, 0);
-  const fractionWidth = (f: Fraction, size: number) =>
-    Math.max(
-      plainWidth(f.numerator, size * 0.8, false),
-      plainWidth(f.denominator, size * 0.8, false),
-    ) +
-    size * 0.48;
+  // Use the same recursive geometry for measurement and painting.
+  function atomWidth(a: Atom, size: number): number {
+    if (typeof a === "string") return plainWidth(a, size, false);
+    if ("root" in a)
+      return (
+        size * 1.04 + a.root.reduce((sum, c) => sum + atomWidth(c, size), 0)
+      );
+    if ("base" in a)
+      return (
+        plainWidth(a.base, size, false) +
+        plainWidth(a.power, size * 0.72, false) +
+        size * 0.1
+      );
+    return (
+      Math.max(
+        plainWidth(a.numerator, size * 0.8, false),
+        plainWidth(a.denominator, size * 0.8, false),
+      ) +
+      size * 0.48
+    );
+  }
   const measure = (text: string, size: number, bold: boolean) =>
-    fractionRuns(text).reduce(
+    mathRuns(text).reduce(
       (w, part) =>
         w +
         (typeof part === "string"
           ? plainWidth(part, size, bold)
-          : fractionWidth(part, size)),
+          : part.atoms.reduce((n, a) => n + atomWidth(a, size), 0)),
       0,
     );
   const leading = (text: string, size: number) =>
     size +
     6 +
-    (fractionRuns(text).some((x) => typeof x !== "string") ? size * 0.73 : 0);
+    (mathRuns(text).some((x) => typeof x !== "string") ? size * 0.85 : 0);
   const heightOf = (lines: string[], size: number) =>
     lines.reduce((h, t) => h + leading(t, size), 0);
   let page = document.addPage([595.28, 841.89]); // A4 for classroom printing.
@@ -187,31 +202,83 @@ export async function createTeachingPdf({
       x += plainWidth(run, size, heading);
       run = "";
     };
-    for (const part of fractionRuns(text)) {
-      if (typeof part !== "string") {
-        flush();
-        const width = fractionWidth(part, size);
-        const mid = baseline + size * 0.33;
-        const color = heading ? rgb(0.26, 0.06, 0.14) : rgb(0.1, 0.16, 0.19);
-        page.drawLine({
-          start: { x: x + size * 0.08, y: mid },
-          end: { x: x + width - size * 0.08, y: mid },
-          thickness: size * 0.065,
+    const ink = heading ? rgb(0.26, 0.06, 0.14) : rgb(0.1, 0.16, 0.19);
+    const mathText = (t: string, left: number, base: number, scale: number) => {
+      for (const ch of t) {
+        const font = chooseFont(ch, false);
+        page.drawText(ch, { x: left, y: base, size: scale, font, color: ink });
+        left += plainWidth(ch, scale, false);
+      }
+    };
+    function paint(a: Atom) {
+      const width = atomWidth(a, size);
+      if (typeof a === "string") {
+        mathText(a, x, baseline, size);
+        x += width;
+        return;
+      }
+      if ("base" in a) {
+        mathText(a.base, x, baseline, size);
+        mathText(
+          a.power,
+          x + plainWidth(a.base, size, false) + size * 0.04,
+          baseline + size * 0.58,
+          size * 0.72,
+        );
+        x += width;
+        return;
+      }
+      if ("root" in a) {
+        const left = x;
+        const high =
+          baseline +
+          size * (a.root.some((c) => typeof c !== "string") ? 1.32 : 0.98);
+        const points = [
+          [x + 0.03 * size, baseline + 0.4 * size],
+          [x + 0.22 * size, baseline + 0.48 * size],
+          [x + 0.45 * size, baseline - 0.08 * size],
+          [x + 0.78 * size, high],
+          [x + width - 0.04 * size, high],
+        ];
+        for (let i = 1; i < points.length; i++)
+          page.drawLine({
+            start: { x: points[i - 1][0], y: points[i - 1][1] },
+            end: { x: points[i][0], y: points[i][1] },
+            thickness: size * 0.065,
+            color: ink,
+          });
+        x += 0.89 * size;
+        a.root.forEach(paint);
+        x = left + width;
+        return;
+      }
+      const part = a;
+      const mid = baseline + size * 0.33;
+      const color = heading ? rgb(0.26, 0.06, 0.14) : rgb(0.1, 0.16, 0.19);
+      page.drawLine({
+        start: { x: x + size * 0.08, y: mid },
+        end: { x: x + width - size * 0.08, y: mid },
+        thickness: size * 0.065,
+        color,
+      });
+      for (const [digits, offset] of [
+        [part.numerator, 0.17],
+        [part.denominator, -0.79],
+      ] as const) {
+        page.drawText(digits, {
+          x: x + (width - plainWidth(digits, size * 0.8, false)) / 2,
+          y: mid + offset * size,
+          size: size * 0.8,
+          font: fonts.body,
           color,
         });
-        for (const [digits, offset] of [
-          [part.numerator, 0.17],
-          [part.denominator, -0.79],
-        ] as const) {
-          page.drawText(digits, {
-            x: x + (width - plainWidth(digits, size * 0.8, false)) / 2,
-            y: mid + offset * size,
-            size: size * 0.8,
-            font: fonts.body,
-            color,
-          });
-        }
-        x += width;
+      }
+      x += width;
+    }
+    for (const part of mathRuns(text)) {
+      if (typeof part !== "string") {
+        flush();
+        part.atoms.forEach(paint);
         continue;
       }
       for (const character of part) {
@@ -226,8 +293,29 @@ export async function createTeachingPdf({
     flush();
     y -= height;
   };
-  const wrap = (t: string, size: number, bold = false, width = 499) =>
-    wrapPdfText(t, (x) => measure(x, size, bold), width);
+  const wrap = (t: string, size: number, bold = false, width = 499) => {
+    // Keep a short expression together even when its source contains spaces.
+    const expressions = new Map<string, string>();
+    let next = 0xe000;
+    const encoded = mathRuns(t)
+      .map((part) => {
+        if (typeof part === "string") return part;
+        if (measure(part.source, size, bold) > width) return part.source;
+        while (next <= 0xf8ff && t.includes(String.fromCharCode(next))) next++;
+        if (next > 0xf8ff) return part.source;
+        const code = String.fromCharCode(next++);
+        expressions.set(code, part.source);
+        return code;
+      })
+      .join("");
+    const decode = (x: string) =>
+      x.replace(/[\ue000-\uf8ff]/g, (c) => expressions.get(c) ?? c);
+    return wrapPdfText(
+      encoded,
+      (x) => measure(decode(x), size, bold),
+      width,
+    ).map(decode);
+  };
   const draw = (lines: string[], size: number, bold = false, indent = 0) => {
     for (const t of lines) line(t, size, bold, indent);
   };
