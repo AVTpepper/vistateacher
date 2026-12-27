@@ -80,16 +80,16 @@ function communicationDetails(
     { subject: string; heading: string; message: string; linkLabel: string }
   > = {
     "payment-receipt": {
-      subject: `VistaTeacher Plus is active${amount ? ` - receipt ${amount}` : ""}`,
+      subject: `VistaTeacher Plus payment receipt${amount ? ` - ${amount}` : ""}`,
       heading: "Payment received",
-      message: `We received your${amount ? ` ${amount}` : ""} payment. VistaTeacher Plus is active, and your invoice is available below.`,
+      message: `We received your${amount ? ` ${amount}` : ""} payment for VistaTeacher Plus. You can view your invoice below.`,
       linkLabel: "View invoice and receipt",
     },
     "payment-failed": {
       subject: "Action needed: VistaTeacher Plus payment failed",
       heading: "Payment needs attention",
       message:
-        "Stripe could not complete your latest payment. Plus remains available while payment is retried; update your payment method to avoid interruption.",
+        "Stripe could not complete your latest payment. Check your payment method and membership status in Plan & billing.",
       linkLabel: "Review payment",
     },
     "renewal-upcoming": {

@@ -87,6 +87,7 @@ export interface LessonQuotaUsage {
 }
 
 export interface LessonWorkspace {
+  teachingProfile?: { subjects: string[]; gradeLevel: string };
   plan: "free" | "plus";
   usage: {
     resetsAt: string;
@@ -301,8 +302,8 @@ export async function getLessonWorkspace(
   cursor?: string,
 ): Promise<LessonWorkspace> {
   const db = adminDb();
-  if ((await db.doc(`users/${uid}`).get()).data()?.status !== "active")
-    throw new LessonActionError("inactive");
+  const profile = (await db.doc(`users/${uid}`).get()).data();
+  if (profile?.status !== "active") throw new LessonActionError("inactive");
   await recoverStaleLessonGenerations(uid);
   let query = db
     .collection("lessons")
@@ -324,6 +325,25 @@ export async function getLessonWorkspace(
   const used = number(usage.data()?.aiLessons);
   const entitlements = PLAN_ENTITLEMENTS[plan];
   return {
+    teachingProfile: {
+      subjects: Array.isArray(profile.subjects)
+        ? profile.subjects
+            .filter(
+              (item: unknown): item is string =>
+                typeof item === "string" &&
+                !!item.trim() &&
+                item.length <= 80 &&
+                item.trim() !== "Other",
+            )
+            .map((item: string) => item.trim())
+        : [],
+      gradeLevel:
+        typeof profile.gradeLevel === "string" &&
+        profile.gradeLevel.length <= 80 &&
+        profile.gradeLevel.trim() !== "Other"
+          ? profile.gradeLevel.trim()
+          : "",
+    },
     plan,
     usage: {
       resetsAt: new Date(

@@ -115,6 +115,7 @@ export function createMemoryFirestore() {
           data: Data,
           options?: { merge?: boolean },
         ) => void;
+        create: (ref: Reference, data: Data) => void;
         update: (ref: Reference, data: Data) => void;
         delete: (ref: Reference) => void;
       }) => Promise<T>,
@@ -136,6 +137,13 @@ export function createMemoryFirestore() {
                 ref.path,
                 options?.merge ? { ...documents.get(ref.path), ...data } : data,
               );
+            });
+          },
+          create: (ref, data) => {
+            if (documents.has(ref.path))
+              throw new Error("Document already exists");
+            writes.push(() => {
+              documents.set(ref.path, data);
             });
           },
           update: (ref, data) => {

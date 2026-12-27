@@ -55,16 +55,8 @@ import type {
 } from "@/lib/lessons/server";
 import type { LessonPlanInput, LessonSourceInput } from "@/schemas/lesson";
 
-const SUBJECTS = [
-  "Mathematics",
-  "English Language Arts",
-  "Science",
-  "Social Studies",
-  "Special Education",
-  "Art",
-  "Physical Education",
-  "Computer Science",
-];
+import { SuggestionInput } from "@/components/ui/suggestion-input";
+import { subjectAreas } from "@/lib/profiles/options";
 const GRADES = [
   "Kindergarten",
   ...Array.from(
@@ -77,8 +69,8 @@ const lessonMenuItemClass =
   "data-[highlighted]:bg-muted flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-semibold outline-none data-[disabled]:opacity-50";
 
 const EMPTY_SOURCE: LessonSourceInput = {
-  subject: "Mathematics",
-  gradeLevel: "5th Grade",
+  subject: "",
+  gradeLevel: "",
   topic: "",
   durationMinutes: 60,
   objectives: "",
@@ -625,9 +617,15 @@ export function LessonBuilderExperience({
       `${location.pathname}${location.search}${location.hash}`,
     );
   }, [lesson?.id]);
+  const profile = initialWorkspace.teachingProfile;
+  const defaults = {
+    ...EMPTY_SOURCE,
+    subject: profile?.subjects[0] ?? "",
+    gradeLevel: profile?.gradeLevel ?? "",
+  };
   const sourceRecovery = useRecoveredDraft(
     `lesson-source:${viewerUid}`,
-    EMPTY_SOURCE,
+    defaults,
   );
   const source = lesson?.source ?? sourceRecovery.value;
   const setSource = sourceRecovery.setValue;
@@ -834,7 +832,7 @@ export function LessonBuilderExperience({
         },
       })
     ) {
-      sourceRecovery.setValue(EMPTY_SOURCE);
+      sourceRecovery.setValue(defaults);
       sourceRecovery.clear();
       setAttemptedGenerate(false);
       toast.success("Your lessons are saved as private drafts.");
@@ -1381,7 +1379,7 @@ export function LessonBuilderExperience({
                   type="button"
                   className="text-destructive mb-3 min-h-11 text-sm font-semibold"
                   onClick={() => {
-                    sourceRecovery.setValue(EMPTY_SOURCE);
+                    sourceRecovery.setValue(defaults);
                     sourceRecovery.clear();
                   }}
                 >
@@ -1402,60 +1400,52 @@ export function LessonBuilderExperience({
                 </p>
               )}
               <div className="space-y-4">
-                <label className="grid gap-1.5 text-sm font-bold">
-                  <span>
-                    Subject
-                    {showGenerateErrors && missingFields.includes("Subject") ? (
-                      <span className="text-red-600"> *</span>
-                    ) : null}
-                  </span>
-                  <Input
-                    list="lesson-subject-suggestions"
-                    maxLength={80}
-                    placeholder="Type any school subject"
-                    value={source.subject}
-                    onChange={(event) =>
-                      setSource({ ...source, subject: event.target.value })
-                    }
-                    className={fieldClass}
-                    aria-invalid={
-                      showGenerateErrors && missingFields.includes("Subject")
-                    }
-                  />
-                  <datalist id="lesson-subject-suggestions">
-                    {SUBJECTS.map((item) => (
-                      <option key={item} value={item} />
-                    ))}
-                  </datalist>
-                </label>
-                <label className="grid gap-1.5 text-sm font-bold">
-                  <span>
-                    Grade level
-                    {showGenerateErrors &&
-                    missingFields.includes("Grade level") ? (
-                      <span className="text-red-600"> *</span>
-                    ) : null}
-                  </span>
-                  <Input
-                    list="lesson-grade-suggestions"
-                    maxLength={80}
-                    placeholder="Grade, age group, or mixed-age class"
-                    value={source.gradeLevel}
-                    onChange={(event) =>
-                      setSource({ ...source, gradeLevel: event.target.value })
-                    }
-                    className={fieldClass}
-                    aria-invalid={
-                      showGenerateErrors &&
-                      missingFields.includes("Grade level")
-                    }
-                  />
-                  <datalist id="lesson-grade-suggestions">
-                    {GRADES.map((item) => (
-                      <option key={item} value={item} />
-                    ))}
-                  </datalist>
-                </label>
+                {!sourceRecovery.restored &&
+                  (defaults.subject || defaults.gradeLevel) && (
+                    <p className="bg-muted rounded-xl px-3 py-2 text-sm leading-5">
+                      New lessons start with your profile{" "}
+                      {defaults.subject && defaults.gradeLevel
+                        ? "subject and teaching level"
+                        : defaults.subject
+                          ? "subject"
+                          : "teaching level"}
+                      . Choose a suggestion or type your own without changing
+                      your profile.
+                    </p>
+                  )}
+                <SuggestionInput
+                  label="Subject"
+                  placeholder="Type any school subject"
+                  options={[
+                    ...(profile?.subjects ?? []),
+                    ...subjectAreas.filter((item) => item !== "Other"),
+                    "Art",
+                    "Computer Science",
+                  ]}
+                  value={source.subject}
+                  onChange={(subject) => setSource({ ...source, subject })}
+                  className={fieldClass}
+                  invalid={
+                    showGenerateErrors && missingFields.includes("Subject")
+                  }
+                />
+                <SuggestionInput
+                  label="Grade level"
+                  placeholder="Grade, age group, or mixed-age class"
+                  options={
+                    defaults.gradeLevel
+                      ? [defaults.gradeLevel, ...GRADES]
+                      : GRADES
+                  }
+                  value={source.gradeLevel}
+                  onChange={(gradeLevel) =>
+                    setSource({ ...source, gradeLevel })
+                  }
+                  className={fieldClass}
+                  invalid={
+                    showGenerateErrors && missingFields.includes("Grade level")
+                  }
+                />
                 <label className="grid gap-1.5 text-sm font-bold">
                   <span>
                     Topic / unit
