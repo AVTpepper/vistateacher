@@ -1,10 +1,10 @@
 "use client";
 
+import { sendVerification as sendEmailVerification } from "./send-verification";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
-  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,

@@ -82,7 +82,11 @@ interface PlatformShellProps {
 
 export function PlatformShell(props: PlatformShellProps) {
   return (
-    <NotificationProvider key={props.account.uid} uid={props.account.uid}>
+    <NotificationProvider
+      enabled={usePathname() !== "/onboarding" && props.account.onboarded}
+      key={props.account.uid}
+      uid={props.account.uid}
+    >
       <PlatformShellContent {...props} />
     </NotificationProvider>
   );

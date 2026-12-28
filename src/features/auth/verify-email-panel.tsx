@@ -1,6 +1,6 @@
 "use client";
 
-import { sendEmailVerification } from "firebase/auth";
+import { sendVerification as sendEmailVerification } from "./send-verification";
 import { CheckCircle2, LoaderCircle, Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -148,12 +148,12 @@ export function VerifyEmailPanel({
       <div>
         <h1 className="font-serif text-3xl">Check your inbox</h1>
         <p className="text-muted-foreground mt-3 text-sm leading-6">
-          Use the verification link we sent, then return here to continue. Your
-          educator profile is created after you verify and complete setup.
+          Open the email from VistaTeacher and follow the link. Select Complete
+          verification, then return here and choose Check verification.
         </p>
         <p className="text-muted-foreground mt-2 text-xs">
-          For best results, open the email link in the same browser you used to
-          create your account.
+          Check Spam or Junk if the message hasn’t arrived. Use the same browser
+          you signed up with.
         </p>
       </div>
       {error && (
@@ -193,7 +193,13 @@ export function VerifyEmailPanel({
         <button
           className="text-primary hover:underline"
           type="button"
-          onClick={resend}
+          onClick={() =>
+            void resend().catch((err) =>
+              setError(
+                err instanceof Error ? err.message : "Please try again later.",
+              ),
+            )
+          }
         >
           Resend email
         </button>

@@ -2,8 +2,8 @@ import type { BillingInterval } from "@/schemas/billing";
 
 export const PLUS_PRICING = {
   currency: "usd",
-  month: { amount: 900, label: "$9", intervalLabel: "monthly" },
-  year: { amount: 7900, label: "$79", intervalLabel: "yearly" },
+  month: { amount: 900, label: "$9 USD", intervalLabel: "monthly" },
+  year: { amount: 7900, label: "$79 USD", intervalLabel: "yearly" },
 } as const;
 
 export function plusPriceLabel(interval: BillingInterval) {

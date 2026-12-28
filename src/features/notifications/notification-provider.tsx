@@ -33,9 +33,11 @@ const NotificationContext = createContext<NotificationState | null>(null);
 
 export function NotificationProvider({
   uid,
+  enabled = true,
   children,
 }: {
   uid: string;
+  enabled?: boolean;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -87,6 +89,7 @@ export function NotificationProvider({
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     const state = {
       active: true,
       pending: null as Promise<void> | null,
@@ -164,7 +167,7 @@ export function NotificationProvider({
       window.removeEventListener("focus", refreshVisible);
       document.removeEventListener("visibilitychange", refreshVisible);
     };
-  }, [refresh, router, uid]);
+  }, [enabled, refresh, router, uid]);
 
   return (
     <NotificationContext.Provider value={{ page, loading, error, refresh }}>

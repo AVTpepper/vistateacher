@@ -63,6 +63,7 @@ export interface DashboardData {
   viewer: {
     uid: string;
     firstName: string;
+    firstDay?: boolean;
     displayName: string;
     photoURL: string | null;
     subjects: string[];
@@ -436,6 +437,8 @@ export async function getDashboardData(
     viewer: {
       uid,
       firstName,
+      firstDay:
+        (date(profile.createdAt)?.getTime() ?? 0) > now.getTime() - 86400000,
       displayName: profile.displayName,
       photoURL: profile.photoURL,
       subjects: profile.subjects,

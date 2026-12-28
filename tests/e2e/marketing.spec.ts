@@ -70,7 +70,7 @@ test("renders the VistaTeacher marketing foundation", async ({ page }) => {
       name: "Connect for free. Add Plus for more AI planning.",
     }),
   ).toBeVisible();
-  await expect(page.getByText("$9 / month", { exact: true })).toBeVisible();
+  await expect(page.getByText("$9 USD / month", { exact: true })).toBeVisible();
 
   const plusPlan = page
     .locator("section")
@@ -81,7 +81,7 @@ test("renders the VistaTeacher marketing foundation", async ({ page }) => {
 
   await plusPlan.getByRole("link", { name: "Choose Plus" }).click();
   await expect(page).toHaveURL(/\/sign-up\?plan=plus&interval=month$/);
-  await expect(page.getByText("Plus · $9 monthly")).toBeVisible();
+  await expect(page.getByText("Plus · $9 USD monthly")).toBeVisible();
   await expect(
     page.getByText(
       "Create your educator account to continue with VistaTeacher Plus.",
