@@ -152,7 +152,7 @@ for (const educator of educators) {
     resourceCount: educator.uid === "plus-educator" ? 1 : 0,
     postCount: educator.uid === "free-educator" ? 1 : 0,
     status: "active",
-    createdAt: FieldValue.serverTimestamp(),
+    createdAt: new Date(Date.now() - 7 * 86400000),
     updatedAt: FieldValue.serverTimestamp(),
   });
   batch.set(db.doc(`userPrivate/${educator.uid}`), {

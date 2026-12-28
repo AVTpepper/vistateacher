@@ -107,6 +107,11 @@ export function BillingControls({
 
       <div className={cn("flex flex-wrap gap-2", compact && "flex-col")}>
         {billing.canCheckout && (
+          <p className="text-muted-foreground w-full text-sm">
+            Prices are in USD. Stripe may offer local currency at checkout.
+          </p>
+        )}
+        {billing.canCheckout && (
           <Button
             className={cn(compact && "w-full")}
             size={compact ? "lg" : "default"}

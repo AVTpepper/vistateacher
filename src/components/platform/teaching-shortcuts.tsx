@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 
 const tools = {
+  browse: { href: "/resources", label: "Browse resources", icon: BookOpen },
+  meet: { href: "/network", label: "Meet teachers", icon: MessageCircle },
   saved: { href: "/app?view=saved", label: "Saved posts", icon: Bookmark },
   mine: {
     href: "/resources?view=mine",
@@ -31,12 +33,16 @@ const tools = {
 
 export function TeachingShortcuts({
   dashboard = false,
+  firstDay = false,
 }: {
   dashboard?: boolean;
+  firstDay?: boolean;
 }) {
-  const entries: (keyof typeof tools)[] = dashboard
-    ? ["saved", "mine", "lesson", "worksheet", "share", "discuss"]
-    : ["lesson", "worksheet", "mine", "share"];
+  const entries: (keyof typeof tools)[] = firstDay
+    ? ["browse", "meet", "lesson"]
+    : dashboard
+      ? ["saved", "mine", "lesson", "worksheet", "share", "discuss"]
+      : ["lesson", "worksheet", "mine", "share"];
   return (
     <nav
       aria-label={dashboard ? "Dashboard quick actions" : "Teaching tools"}

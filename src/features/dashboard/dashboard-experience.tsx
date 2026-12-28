@@ -156,7 +156,10 @@ export function DashboardExperience({
     <div data-testid="dashboard" className="page-container max-w-6xl space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="min-w-0 font-serif text-3xl break-words sm:text-4xl">
-          Welcome back, {dashboard.viewer.firstName}.
+          {dashboard.viewer.firstDay
+            ? "Welcome to VistaTeacher"
+            : "Welcome back"}
+          , {dashboard.viewer.firstName}.
         </h1>
         {allowance?.limit != null && (
           <Link
@@ -168,7 +171,13 @@ export function DashboardExperience({
           </Link>
         )}
       </header>
-      <TeachingShortcuts dashboard />
+      {dashboard.viewer.firstDay && (
+        <p className="text-muted-foreground">
+          Start by exploring shared resources, meeting teachers or building your
+          first lesson.
+        </p>
+      )}
+      <TeachingShortcuts dashboard firstDay={dashboard.viewer.firstDay} />
       <div className="grid gap-5 lg:grid-cols-2">
         <section
           className={cn(

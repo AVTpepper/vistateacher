@@ -222,15 +222,16 @@ test("pricing yearly selection reaches checkout without a payment", async ({
     });
   });
   await page.goto("/pricing");
-  await page.getByRole("link", { name: "$79 yearly" }).click();
-  await expect(page.getByRole("link", { name: "$79 yearly" })).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
+  await page.getByRole("link", { name: "$79 USD yearly" }).click();
   await expect(
-    page.getByRole("button", { name: "$9 monthly", exact: true }),
+    page.getByRole("link", { name: "$79 USD yearly" }),
+  ).toHaveAttribute("aria-current", "true");
+  await expect(
+    page.getByRole("button", { name: "$9 USD monthly", exact: true }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Choose Plus · $79 yearly" }).click();
+  await page
+    .getByRole("button", { name: "Choose Plus · $79 USD yearly" })
+    .click();
   await expect(page).toHaveURL(/checkout\?interval=year$/);
   await expect.poll(() => requests).toEqual(["year"]);
 });
@@ -244,16 +245,16 @@ test("guests keep yearly Plus through signup, sign-in and checkout", async ({
     await route.fulfill({ status: 503, json: { error: "Test checkout." } });
   });
   await page.goto("/pricing");
-  const yearly = page.getByRole("link", { name: "$79 yearly" });
+  const yearly = page.getByRole("link", { name: "$79 USD yearly" });
   await yearly.click();
   await expect(yearly).toHaveAttribute("aria-current", "true");
-  await page.getByRole("link", { name: "$9 monthly" }).click();
+  await page.getByRole("link", { name: "$9 USD monthly" }).click();
   await expect(yearly).not.toHaveAttribute("aria-current", "true");
   await page.goBack();
   await expect(yearly).toHaveAttribute("aria-current", "true");
   await page.reload();
   await page.getByRole("link", { name: "Choose Plus" }).click();
-  await expect(page.getByText("Plus · $79 yearly")).toBeVisible();
+  await expect(page.getByText("Plus · $79 USD yearly")).toBeVisible();
   await expect(
     page.locator("main").getByRole("link", { name: "Sign in", exact: true }),
   ).toHaveAttribute("href", "/sign-in?plan=plus&interval=year");
@@ -270,7 +271,7 @@ test("guests keep yearly Plus through signup, sign-in and checkout", async ({
   await expect(
     page.getByRole("heading", { name: "Welcome back" }),
   ).toBeVisible();
-  await expect(page.getByText("Plus · $79 yearly")).toBeVisible();
+  await expect(page.getByText("Plus · $79 USD yearly")).toBeVisible();
   await page.getByLabel("Email address").fill("community@vista.local");
   await page.getByLabel("Password", { exact: true }).fill("VistaTeacher1!");
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -278,10 +279,12 @@ test("guests keep yearly Plus through signup, sign-in and checkout", async ({
     timeout: 30_000,
   });
   await expect(
-    page.getByRole("button", { name: "$79 yearly", exact: true }),
+    page.getByRole("button", { name: "$79 USD yearly", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   expect(requests).toEqual([]);
-  await page.getByRole("button", { name: "Choose Plus · $79 yearly" }).click();
+  await page
+    .getByRole("button", { name: "Choose Plus · $79 USD yearly" })
+    .click();
   await expect(page).toHaveURL(/checkout\?interval=year$/);
   await expect.poll(() => requests).toEqual(["year"]);
 });

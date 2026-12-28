@@ -26,10 +26,10 @@ describe("billing interval", () => {
       <BillingControls billing={billing} compact preferredInterval="year" />,
     );
     expect(
-      screen.queryByRole("button", { name: "$9 monthly" }),
+      screen.queryByRole("button", { name: "$9 USD monthly" }),
     ).not.toBeInTheDocument();
     await user.click(
-      screen.getByRole("button", { name: "Choose Plus · $79 yearly" }),
+      screen.getByRole("button", { name: "Choose Plus · $79 USD yearly" }),
     );
     expect(push).toHaveBeenLastCalledWith(
       "/settings/billing/checkout?interval=year",
@@ -38,9 +38,9 @@ describe("billing interval", () => {
   it("retains a single editable interval for settings", async () => {
     const user = userEvent.setup();
     render(<BillingControls billing={billing} preferredInterval="year" />);
-    await user.click(screen.getByRole("button", { name: "$9 monthly" }));
+    await user.click(screen.getByRole("button", { name: "$9 USD monthly" }));
     await user.click(
-      screen.getByRole("button", { name: "Choose Plus · $9 monthly" }),
+      screen.getByRole("button", { name: "Choose Plus · $9 USD monthly" }),
     );
     expect(push).toHaveBeenLastCalledWith(
       "/settings/billing/checkout?interval=month",

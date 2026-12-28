@@ -135,7 +135,8 @@ export function EmbeddedCheckoutPanel({
         <div className="text-muted-foreground space-y-2 text-xs leading-5">
           <p>
             {plusPriceLabel(interval)}. Your membership renews automatically
-            until canceled. Stripe shows the final amount before payment.
+            until canceled. Stripe may convert the price to your local currency.
+            Review the currency and final amount before paying.
           </p>
           <p>
             By subscribing, you agree to the{" "}
