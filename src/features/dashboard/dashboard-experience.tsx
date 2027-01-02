@@ -92,7 +92,9 @@ function SectionHeading({
 
 function EmptyLine({ children }: { children: React.ReactNode }) {
   return (
-    <p className="teacher-empty-line text-muted-foreground py-6 text-sm">{children}</p>
+    <p className="teacher-empty-line text-muted-foreground py-6 text-sm">
+      {children}
+    </p>
   );
 }
 
