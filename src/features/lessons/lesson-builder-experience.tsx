@@ -335,10 +335,7 @@ function LessonDisplay({
   };
   return (
     <div className="surface-card overflow-hidden">
-      <div
-        className="p-5 text-white sm:p-6"
-        style={{ backgroundColor: "#673048" }}
-      >
+      <div className="lesson-review-header">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div>
             <h2 className="font-serif text-2xl leading-tight">
@@ -1106,7 +1103,7 @@ export function LessonBuilderExperience({
       ? ["ai-generations"]
       : [];
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="lesson-workspace mx-auto max-w-6xl">
       <header className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -1239,7 +1236,7 @@ export function LessonBuilderExperience({
         </section>
       )}
 
-      <div className="mb-5 space-y-3">
+      <div className="lesson-library mb-5 space-y-3">
         <Button
           variant="ghost"
           type="button"
@@ -1277,6 +1274,7 @@ export function LessonBuilderExperience({
                       [category.key]: !prev[category.key],
                     }))
                   }
+                  aria-expanded={isExpanded}
                   className="text-primary flex items-center gap-2 text-xs font-bold"
                 >
                   {isExpanded ? (
@@ -1297,11 +1295,11 @@ export function LessonBuilderExperience({
                 )}
               </div>
               {isExpanded && (
-                <div className="flex flex-wrap gap-2">
+                <div className="lesson-library-grid">
                   {items.map((item) => (
                     <div
                       key={item.id}
-                      className={`flex max-w-72 items-center overflow-hidden rounded-lg border transition-colors ${
+                      className={`lesson-library-item ${
                         lesson?.id === item.id
                           ? "border-primary bg-primary/10 text-primary"
                           : "border-border bg-card hover:bg-muted"
@@ -1311,11 +1309,19 @@ export function LessonBuilderExperience({
                         variant="ghost"
                         type="button"
                         aria-label={`Continue refining ${item.title}`}
+                        aria-current={
+                          lesson?.id === item.id ? "true" : undefined
+                        }
                         disabled={working}
                         onClick={() => void selectLesson(item.id)}
-                        className="h-11 min-w-0 flex-1 justify-start px-3 text-left text-xs font-bold"
+                        className="lesson-library-select"
                       >
-                        <span className="truncate">{item.title}</span>
+                        <span className="lesson-library-caption">
+                          <span>{item.title}</span>
+                          <span>
+                            {item.gradeLevel}, {item.durationMinutes} min
+                          </span>
+                        </span>
                       </Button>
                       <DeleteConfirmDialog
                         itemName="lesson"
@@ -1358,7 +1364,7 @@ export function LessonBuilderExperience({
         className={`grid items-start gap-5 ${!lesson ? "lg:grid-cols-[minmax(360px,1fr)_minmax(0,1fr)]" : ""}`}
       >
         {!lesson && (
-          <section className="surface-card p-5 lg:sticky lg:top-5">
+          <section className="lesson-parameters surface-card p-5 lg:sticky lg:top-5">
             <fieldset disabled={working} className="min-w-0">
               <h2 className="mb-4 flex items-center gap-2 text-sm font-bold">
                 <WandSparkles className="text-accent-readable size-4" />
@@ -1695,7 +1701,7 @@ export function LessonBuilderExperience({
             </div>
           )}
           {!working && !lesson && (
-            <div className="surface-card grid min-h-110 place-items-center border-dashed p-10 text-center">
+            <div className="lesson-empty surface-card grid min-h-110 place-items-center border-dashed p-10 text-center">
               <div>
                 <Sparkles className="text-muted-foreground/30 mx-auto size-10" />
                 <h2 className="mt-4 font-serif text-2xl">

@@ -92,7 +92,7 @@ function SectionHeading({
 
 function EmptyLine({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-muted-foreground py-6 text-center text-sm">{children}</p>
+    <p className="teacher-empty-line text-muted-foreground py-6 text-sm">{children}</p>
   );
 }
 
@@ -153,7 +153,10 @@ export function DashboardExperience({
       : [];
 
   return (
-    <div data-testid="dashboard" className="page-container max-w-6xl space-y-5">
+    <div
+      data-testid="dashboard"
+      className="teacher-dashboard page-container max-w-6xl space-y-5"
+    >
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="min-w-0 font-serif text-3xl break-words sm:text-4xl">
           {dashboard.viewer.firstDay
@@ -178,6 +181,51 @@ export function DashboardExperience({
         </p>
       )}
       <TeachingShortcuts dashboard firstDay={dashboard.viewer.firstDay} />
+      {dashboard.actionItems.length > 0 && (
+        <section
+          className="surface-card max-w-full min-w-0 p-4 sm:p-5"
+          aria-labelledby="action-center-heading"
+        >
+          <div className="mb-4">
+            <h2 id="action-center-heading" className="font-serif text-xl">
+              Continue where you left off
+            </h2>
+            <p className="text-muted-foreground text-xs">
+              Pick up saved work and important next steps.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {dashboard.actionItems.map((item) => {
+              const Icon =
+                item.kind === "notification"
+                  ? Bell
+                  : item.kind === "billing"
+                    ? CreditCard
+                    : WandSparkles;
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  className="bg-muted/35 hover:border-primary/25 flex min-w-0 items-start gap-3 rounded-lg border p-4"
+                >
+                  <span className="bg-accent text-accent-foreground grid size-8 shrink-0 place-items-center rounded-lg">
+                    <Icon className="size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 text-sm font-bold">
+                      {item.title}
+                    </span>
+                    <span className="text-muted-foreground mt-1 line-clamp-2 text-xs leading-5">
+                      {item.detail}
+                    </span>
+                  </span>
+                  <ArrowRight className="text-muted-foreground mt-1 size-3.5 shrink-0" />
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
       <div className="grid gap-5 lg:grid-cols-2">
         <section
           className={cn(
@@ -326,52 +374,6 @@ export function DashboardExperience({
           </div>
         </section>
       </div>
-
-      {dashboard.actionItems.length > 0 && (
-        <section
-          className="surface-card max-w-full min-w-0 p-4 sm:p-5"
-          aria-labelledby="action-center-heading"
-        >
-          <div className="mb-4">
-            <h2 id="action-center-heading" className="font-serif text-xl">
-              Continue where you left off
-            </h2>
-            <p className="text-muted-foreground text-xs">
-              Pick up saved work and important next steps.
-            </p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {dashboard.actionItems.map((item) => {
-              const Icon =
-                item.kind === "notification"
-                  ? Bell
-                  : item.kind === "billing"
-                    ? CreditCard
-                    : WandSparkles;
-              return (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  className="bg-muted/35 hover:border-primary/25 flex min-w-0 items-start gap-3 rounded-lg border p-4"
-                >
-                  <span className="bg-accent text-accent-foreground grid size-8 shrink-0 place-items-center rounded-lg">
-                    <Icon className="size-4" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 text-sm font-bold">
-                      {item.title}
-                    </span>
-                    <span className="text-muted-foreground mt-1 line-clamp-2 text-xs leading-5">
-                      {item.detail}
-                    </span>
-                  </span>
-                  <ArrowRight className="text-muted-foreground mt-1 size-3.5 shrink-0" />
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      )}
 
       <section className="surface-card max-w-full min-w-0 p-4 sm:p-5">
         <SectionHeading
