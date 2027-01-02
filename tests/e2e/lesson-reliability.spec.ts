@@ -252,6 +252,17 @@ test("recovers one charged lesson after a lost response and a reload", async ({
     }),
   ).toBeVisible();
   await expect(page.getByText("49 of 50 remaining")).toBeVisible();
+  const drafts = page.getByRole("button", { name: "Draft Lessons (1)" });
+  const selectedLesson = page.getByRole("button", {
+    name: `Continue refining ${source.topic}: A balanced lesson`,
+  });
+  await expect(drafts).toHaveAttribute("aria-expanded", "true");
+  await expect(selectedLesson).toHaveAttribute("aria-current", "true");
+  await drafts.click();
+  await expect(drafts).toHaveAttribute("aria-expanded", "false");
+  await expect(selectedLesson).toHaveCount(0);
+  await drafts.click();
+  await expect(selectedLesson).toBeVisible();
   await evidence(page, info.project.name, "recovered-single-lesson");
 });
 

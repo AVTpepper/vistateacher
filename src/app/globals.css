@@ -756,3 +756,138 @@ input[type="file"] {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Teacher workspaces: quiet surfaces, consistent spacing and a clear next action.
+   Design review references: Hallmark (MIT), Unslop by Damir Sokolovsky
+   (CC BY 4.0), and Meta Astryx (MIT). No runtime integration. */
+.teaching-shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.teaching-shortcut-link {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  min-width: 0;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: calc(var(--radius) - 4px);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.teaching-shortcut-link:hover {
+  background: var(--muted);
+}
+
+.teaching-shortcut-link[data-primary="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.teaching-shortcut-link[data-primary="true"]:hover {
+  background: color-mix(in srgb, var(--primary) 88%, var(--card));
+}
+
+.teacher-dashboard .teacher-empty-line {
+  max-width: 48ch;
+  line-height: 1.65;
+}
+
+.teacher-dashboard > header {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.lesson-workspace > header {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.lesson-library {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.lesson-library-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.lesson-library-item {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.25rem;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: calc(var(--radius) - 4px);
+  padding: 0.25rem;
+}
+
+.lesson-library-select {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  height: auto;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  padding: 0.625rem;
+  border-radius: calc(var(--radius) - 5px);
+}
+
+.lesson-library-caption {
+  display: grid;
+  min-width: 0;
+  gap: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.lesson-library-caption > span:last-child {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+.lesson-review-header {
+  padding: 1.25rem;
+  background: var(--wine);
+  color: var(--cream);
+}
+
+.lesson-parameters h2 {
+  font-size: 1.25rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 600;
+}
+
+.lesson-empty {
+  background: var(--background);
+  box-shadow: none;
+}
+
+@media (min-width: 640px) {
+  .teaching-shortcut-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .lesson-library-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lesson-review-header {
+    padding: 1.5rem;
+  }
+}

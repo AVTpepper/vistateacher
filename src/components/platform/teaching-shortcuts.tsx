@@ -41,12 +41,12 @@ export function TeachingShortcuts({
   const entries: (keyof typeof tools)[] = firstDay
     ? ["browse", "meet", "lesson"]
     : dashboard
-      ? ["saved", "mine", "lesson", "worksheet", "share", "discuss"]
+      ? ["lesson", "worksheet", "saved", "mine", "share", "discuss"]
       : ["lesson", "worksheet", "mine", "share"];
   return (
     <nav
       aria-label={dashboard ? "Dashboard quick actions" : "Teaching tools"}
-      className="bg-secondary/65 grid grid-cols-2 gap-1 rounded-2xl p-2 sm:flex sm:flex-wrap sm:justify-between"
+      className="teaching-shortcut-grid"
     >
       {entries.map((key) => {
         const { href, label, icon: Icon } = tools[key];
@@ -54,7 +54,8 @@ export function TeachingShortcuts({
           <Link
             key={key}
             href={href}
-            className="hover:bg-card flex min-h-11 items-center gap-2 rounded-xl px-2 text-xs font-bold sm:text-sm"
+            className="teaching-shortcut-link"
+            data-primary={key === "lesson" ? "true" : undefined}
           >
             <Icon aria-hidden="true" className="size-4 shrink-0" />
             {!dashboard && key === "lesson" ? "Create a lesson" : label}
